@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>PegaTudo fixture - data URL</title></head>
+<body>
+  <img id="data-img" alt="imagem data URL" width="160" height="120"
+       src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTIwIj48cmVjdCB3aWR0aD0iMTYwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzA0NGE4ZSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNjAiIHI9IjQwIiBmaWxsPSIjZmZmIi8+PC9zdmc+">
+
+  <div id="dynamic-slot"></div>
+
+  <script>
+    window.insertDynamicMedia = () => {
+      const img = document.createElement('img');
+      img.id = 'dynamic-img';
+      img.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTIwIj48cmVjdCB3aWR0aD0iMTYwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzhjMmQyZCIvPjwvc3ZnPg==';
+      document.getElementById('dynamic-slot').appendChild(img);
+      return img;
+    };
+  </script>
+</body>
+</html>

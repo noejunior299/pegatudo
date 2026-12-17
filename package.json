@@ -1,0 +1,17 @@
+{
+  "name": "pegatudo",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Extensão Chrome PegaTudo - testes e2e com Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "test:local": "playwright test tests/local-media.spec.js",
+    "test:youtube": "playwright test tests/youtube.spec.js",
+    "test:x": "playwright test tests/x.spec.js",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}
