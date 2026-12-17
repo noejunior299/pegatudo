@@ -30,6 +30,10 @@ test.describe('extension loaded', () => {
     await expect(page.locator('#extensionToggle')).toBeChecked();
     await expect(page.locator('#toggleStatus')).toHaveText('Enabled');
     await expect(page.locator('#debugModeToggle')).not.toBeChecked();
+    // Toggles must be reachable by their accessible name.
+    await expect(page.getByRole('checkbox', { name: 'Enable extension' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Debug mode' })).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Capture Stream' })).toBeVisible();
   });
 });
 

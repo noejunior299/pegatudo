@@ -58,6 +58,12 @@ grab-everything/
 └── CONTRIBUTING.md
 ```
 
+## 📸 Screenshots
+
+| Popup | Buttons over a video |
+| --- | --- |
+| ![Popup](docs/screenshots/popup.png) | ![Buttons](docs/screenshots/toolbar.png) |
+
 ## 🧪 Tests
 
 End-to-end tests with [Playwright](https://playwright.dev) loading the extension into Chromium:
