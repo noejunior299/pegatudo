@@ -1,5 +1,5 @@
 // Local, deterministic tests against the fixtures served at http://localhost:8907.
-const { test, expect, collectExtensionErrors } = require('./helpers/extension');
+const { test, expect, collectExtensionErrors, activateTab } = require('./helpers/extension');
 
 const DATA_PAGE = 'http://localhost:8907/video-page.html';
 const BLOB_PAGE = 'http://localhost:8907/blob-video.html';
@@ -176,7 +176,7 @@ test.describe('popup media list', () => {
     expect(response.media[0].kind).toBe('video');
   });
 
-  test('popup lists the active tab media and downloads it', async ({ context, page, extensionId }) => {
+  test('popup lists the active tab media and downloads it', async ({ context, page, extensionId, serviceWorker }) => {
     await page.goto(BLOB_PAGE);
     await page.evaluate(() => window.makeBlobVideo());
     await expect(page.locator('.grab-everything-container')).toHaveCount(1);
@@ -184,7 +184,7 @@ test.describe('popup media list', () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     // The popup must see the media page as the active tab.
-    await page.bringToFront();
+    await activateTab(serviceWorker, BLOB_PAGE);
     await popup.reload();
 
     const item = popup.locator('#mediaList li').first();
@@ -218,7 +218,7 @@ test.describe('popup media list', () => {
 
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await page.bringToFront();
+    await activateTab(serviceWorker, META_PAGE);
     await popup.reload();
 
     const item = popup.locator('#mediaList li', { hasText: 'sample.webm' }).first();
@@ -238,7 +238,7 @@ test.describe('popup media list', () => {
 
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await page.bringToFront();
+    await activateTab(serviceWorker, META_PAGE);
     await popup.reload();
 
     await expect(popup.locator('#mediaList li')).toHaveCount(2);
@@ -259,7 +259,7 @@ test.describe('popup media list', () => {
 
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await page.bringToFront();
+    await activateTab(serviceWorker, DATA_PAGE);
     await popup.reload();
 
     // Clicking the visible slider toggles the hidden checkbox.
@@ -273,6 +273,31 @@ test.describe('popup media list', () => {
     await expect(popup.locator('#toggleStatus')).toHaveText('Enabled');
     // Buttons must come back after re-enabling (processed elements are reset).
     await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+  });
+
+  test('popup can capture the stream of the active tab', async ({ context, page, extensionId, serviceWorker }) => {
+    await page.goto(HTTP_PAGE);
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await activateTab(serviceWorker, HTTP_PAGE);
+    await popup.reload();
+
+    const captureToggle = popup.locator('#captureToggle');
+    await captureToggle.click();
+    await expect(captureToggle).toHaveText('Stop Stream Capture', { timeout: 15_000 });
+
+    await page.evaluate(() => window.fetchHttpVideo());
+    await page.waitForTimeout(500);
+    await captureToggle.click();
+    await expect(captureToggle).toHaveText('Capture Stream');
+
+    await expect.poll(
+      () => serviceWorker.evaluate(async () =>
+        (await chrome.downloads.search({})).filter((item) => item.bytesReceived > 0).map((item) => item.mime)),
+      { timeout: 30_000 }
+    ).toContain('video/webm');
   });
 });
 
