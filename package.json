@@ -9,7 +9,8 @@
     "test:youtube": "playwright test tests/youtube.spec.js",
     "test:x": "playwright test tests/x.spec.js",
     "test:headed": "playwright test --headed",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"
