@@ -1,4 +1,4 @@
-const processedElements = new WeakSet();
+let processedElements = new WeakSet();
 let extensionEnabled = true;
 let mediaRecorder = null;
 let recordedChunks = [];
@@ -128,6 +128,8 @@ function removeAllUI() {
     placedButtons.forEach((container) => container.remove());
     placedButtons.clear();
     detectedMedia.clear();
+    // Forget processed elements so buttons can be recreated when re-enabled.
+    processedElements = new WeakSet();
 }
 
 function positionContainer(element, container) {
