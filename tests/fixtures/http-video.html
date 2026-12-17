@@ -1,21 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head><meta charset="utf-8"><title>GrabEverything fixture - HTTP video</title></head>
 <body>
+  <h1>HTTP video and image</h1>
   <video id="http-video" src="/sample.webm" muted playsinline width="160" height="120"></video>
+  <img id="http-img" src="/sample.png" width="160" height="120">
 
   <script>
     // A "video" request the interceptor is supposed to see (fetch from the page itself).
     window.fetchHttpVideo = () => fetch('/sample.webm');
-    // An image loaded over the network, with the element inserted only afterwards.
-    window.fetchImage = () => fetch('/sample.png');
-    window.insertLateImage = () => {
-      const img = document.createElement('img');
-      img.id = 'late-img';
-      img.src = '/sample.png';
-      document.body.appendChild(img);
-      return img;
-    };
   </script>
 </body>
 </html>

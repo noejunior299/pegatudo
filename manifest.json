@@ -20,13 +20,15 @@
       "matches": ["<all_urls>"],
       "js": ["src/js/interceptor.js"],
       "run_at": "document_start",
-      "world": "MAIN"
+      "world": "MAIN",
+      "all_frames": true
     },
     {
       "matches": ["<all_urls>"],
       "js": ["src/js/utils.js", "src/js/content.js"],
       "css": ["src/css/content.css"],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
   "icons": {

@@ -4,6 +4,7 @@ const { test, expect, collectExtensionErrors } = require('./helpers/extension');
 const DATA_PAGE = 'http://localhost:8907/video-page.html';
 const BLOB_PAGE = 'http://localhost:8907/blob-video.html';
 const HTTP_PAGE = 'http://localhost:8907/http-video.html';
+const IFRAME_PAGE = 'http://localhost:8907/iframe.html';
 
 test.describe('extension loaded', () => {
   test('the extension service worker is registered', async ({ serviceWorker, extensionId }) => {
@@ -140,9 +141,35 @@ test.describe('https media', () => {
   });
 
   test('network-discovered image gets a button when its element appears later', async ({ page }) => {
-    await page.goto(HTTP_PAGE);
+    await page.goto(DATA_PAGE);
     await page.evaluate(() => window.fetchImage());
     await page.evaluate(() => window.insertLateImage());
     await expect(page.locator('.grab-everything-container[data-media-url$="/sample.png"]')).toHaveCount(1);
+  });
+
+  test('https images get a hover-only button', async ({ page }) => {
+    await page.goto(HTTP_PAGE);
+    // Only the video has a button by default; images are wired lazily.
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    const container = page.locator('.grab-everything-container[data-media-url$="/sample.png"]');
+    await expect(container).toHaveCount(0);
+
+    await page.locator('#http-img').hover();
+    await expect(container).toHaveCount(1);
+    await expect(container).toHaveClass(/visible/);
+
+    await page.locator('h1').hover();
+    await expect(container).not.toHaveClass(/visible/);
+  });
+
+  test('content script also runs inside iframes', async ({ page }) => {
+    await page.goto(IFRAME_PAGE);
+    const frame = page.frame({ url: /blob-video\.html/ }) ??
+      await page.waitForEvent('framenavigated', { predicate: (f) => /blob-video\.html/.test(f.url()) });
+
+    await frame.waitForFunction(() => typeof window.makeBlobVideo === 'function');
+    await frame.evaluate(() => window.makeBlobVideo());
+    await expect(page.frameLocator('#media-frame').locator('.grab-everything-container')).toHaveCount(1);
   });
 });

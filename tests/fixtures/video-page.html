@@ -15,6 +15,16 @@
       document.getElementById('dynamic-slot').appendChild(img);
       return img;
     };
+
+    // An image loaded over the network, with the element inserted only afterwards.
+    window.fetchImage = () => fetch('/sample.png');
+    window.insertLateImage = () => {
+      const img = document.createElement('img');
+      img.id = 'late-img';
+      img.src = '/sample.png';
+      document.getElementById('dynamic-slot').appendChild(img);
+      return img;
+    };
   </script>
 </body>
 </html>
