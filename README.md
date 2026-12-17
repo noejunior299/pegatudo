@@ -1,5 +1,7 @@
 # GrabEverything
 
+[![Test](https://github.com/noejunior299/pegatudo/actions/workflows/test.yml/badge.svg)](https://github.com/noejunior299/pegatudo/actions/workflows/test.yml)
+
 GrabEverything is a Chrome extension that changes the way you download content from the web. Tired of not being able to download that video or image? With GrabEverything you can download nearly any media from any website.
 
 ## ✨ Features
