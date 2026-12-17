@@ -129,15 +129,45 @@ document.getElementById('captureToggle').addEventListener('click', () => {
         capturing = true;
         button.textContent = 'Stop Stream Capture';
         button.classList.add('recording');
+        startCaptureMeta();
       }
     });
   } else {
     capturing = false;
     button.textContent = 'Capture Stream';
     button.classList.remove('recording');
+    stopCaptureMeta();
     chrome.runtime.sendMessage({ action: 'stopMediaCapture' });
   }
 });
+
+// Live segment counter while capturing (the action badge is not visible
+// with the popup open).
+let captureMetaTimer = null;
+
+function startCaptureMeta() {
+  const meta = document.getElementById('captureMeta');
+  meta.hidden = false;
+  const update = () => {
+    chrome.runtime.sendMessage({ action: 'getCaptureState' }, (state) => {
+      if (!state?.capturing) {
+        stopCaptureMeta();
+        return;
+      }
+      meta.textContent = `${state.segments} segment${state.segments === 1 ? '' : 's'} captured`;
+    });
+  };
+  update();
+  captureMetaTimer = setInterval(update, 1000);
+}
+
+function stopCaptureMeta() {
+  clearInterval(captureMetaTimer);
+  captureMetaTimer = null;
+  const meta = document.getElementById('captureMeta');
+  meta.hidden = true;
+  meta.textContent = '';
+}
 
 // Reflects a capture that is already running when the popup opens.
 function syncCaptureState() {
@@ -148,6 +178,7 @@ function syncCaptureState() {
       capturing = true;
       button.textContent = 'Stop Stream Capture';
       button.classList.add('recording');
+      startCaptureMeta();
     } else {
       button.disabled = true;
       button.title = 'A capture is already running in another tab';

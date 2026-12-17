@@ -224,6 +224,11 @@ input:focus-visible + .slider {
   background: #d92d20;
 }
 
+.capture-meta {
+  margin-top: 6px;
+  text-align: center;
+}
+
 /* Footer */
 .footer {
   display: flex;
