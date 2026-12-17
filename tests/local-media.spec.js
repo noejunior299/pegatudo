@@ -87,10 +87,36 @@ test.describe('media detection on the local page', () => {
   });
 });
 
-test.describe('media discovery over the network', () => {
-  test('mediaDiscovered reaches the content script after a video fetch', async ({ page }) => {
+test.describe('https media', () => {
+  test('adds a Download button to an https video', async ({ page }) => {
     await page.goto(HTTP_PAGE);
-    await page.evaluate(() => window.fetchHttpVideo());
-    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+    const container = page.locator('.grab-everything-container');
+    await expect(container).toHaveCount(1);
+    await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
+  });
+
+  test('downloading an https video goes through chrome.downloads', async ({ page, serviceWorker }) => {
+    await page.goto(HTTP_PAGE);
+    const container = page.locator('.grab-everything-container');
+    await expect(container).toHaveCount(1);
+    await container.locator('.grab-everything-button').first().click();
+
+    // Playwright's CDP download interception renames files to GUIDs, so we assert
+    // the download itself: right URL, mime type and completed state.
+    await expect
+      .poll(
+        () => serviceWorker.evaluate(async () =>
+          (await chrome.downloads.search({ url: 'http://localhost:8907/sample.webm' }))
+            .map((item) => ({ state: item.state, mime: item.mime, bytes: item.bytesReceived }))),
+        { timeout: 15_000 }
+      )
+      .toContainEqual({ state: 'complete', mime: 'video/webm', bytes: 8 });
+  });
+
+  test('network-discovered image gets a button when its element appears later', async ({ page }) => {
+    await page.goto(HTTP_PAGE);
+    await page.evaluate(() => window.fetchImage());
+    await page.evaluate(() => window.insertLateImage());
+    await expect(page.locator('#late-img + .grab-everything-container')).toHaveCount(1);
   });
 });

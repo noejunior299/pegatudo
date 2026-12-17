@@ -4,6 +4,16 @@ const { test, expect, collectExtensionErrors } = require('./helpers/extension');
 // Public Vimeo video ("The New Vimeo Player").
 const VIMEO_URL = 'https://vimeo.com/76979871';
 
+test.describe('W3Schools', () => {
+  test('https video gets the Download button', async ({ page }) => {
+    await page.goto('https://www.w3schools.com/html/html5_video.asp', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('video').first()).toBeAttached({ timeout: 30_000 });
+    const container = page.locator('.grab-everything-container').first();
+    await expect(container).toBeAttached({ timeout: 30_000 });
+    await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
+  });
+});
+
 test.describe('Vimeo', () => {
   test('player video gets the buttons', async ({ page }, testInfo) => {
     const errors = collectExtensionErrors(page);
@@ -14,7 +24,7 @@ test.describe('Vimeo', () => {
     await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
     await page.evaluate(() => document.querySelector('video')?.scrollIntoView({ block: 'center' }));
 
-    const container = page.locator('.grab-everything-container').first();
+    const container = page.locator(':has(> video) > .grab-everything-container').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
     // A <video> must also get the recording button.
@@ -34,7 +44,7 @@ test.describe('Vimeo', () => {
     await page.goto(VIMEO_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
 
-    const container = page.locator('.grab-everything-container').first();
+    const container = page.locator(':has(> video) > .grab-everything-container').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
     await container.locator('.grab-everything-button').first().dispatchEvent('click');

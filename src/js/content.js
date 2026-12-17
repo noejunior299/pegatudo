@@ -32,23 +32,58 @@ chrome.runtime.onMessage.addListener((message) => {
     }
 });
 
+const discoveredMedia = new Set();
+
+function normalizeUrl(url) {
+    try {
+        return new URL(url, location.href).href;
+    } catch {
+        return null;
+    }
+}
+
+function mediaUrlOf(el) {
+    if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') {
+        const source = el.querySelector('source[src]');
+        return el.currentSrc || el.src || (source && source.src);
+    }
+    return el.src || el.href;
+}
+
+function shouldAddButtons(el, url) {
+    if (!url) return false;
+    if (url.startsWith('blob:') || url.startsWith('data:')) return true;
+    // Regular videos/audio from any site (YouTube-like players use blob:, but
+    // Facebook, Instagram and simple <video src="https://..."> pages do not).
+    if (/^(video|audio)$/i.test(el.tagName) && /^https?:/i.test(url)) return true;
+    // Images/links only when the network interceptor actually saw the media.
+    const normalized = normalizeUrl(url);
+    return !!normalized && discoveredMedia.has(normalized);
+}
+
 window.addEventListener('mediaDiscovered', (event) => {
     log('Discovered media:', event.detail);
-    let discovered;
-    try {
-        discovered = new URL(event.detail.url, location.href).href;
-    } catch {
-        return;
-    }
-    // Links the discovered URL to the matching media element.
-    document.querySelectorAll('video, img, audio, a').forEach((el) => {
-        const url = el.src || el.href;
-        if (!url) return;
-        try {
-            if (new URL(url, location.href).href === discovered) addButtons(el);
-        } catch {}
-    });
+    const discovered = normalizeUrl(event.detail.url);
+    if (!discovered) return;
+    discoveredMedia.add(discovered);
+    run();
 });
+
+// CDN media that was loaded before the element existed (common on SPAs).
+function scanPerformanceEntries() {
+    try {
+        for (const entry of performance.getEntriesByType('resource')) {
+            if (/^(video|audio|img)$/.test(entry.initiatorType) ||
+                /\.(mp4|webm|m3u8|mp3|m4a|ogg|wav|png|jpe?g|gif|webp)(\?|$)/i.test(entry.name)) {
+                const url = normalizeUrl(entry.name);
+                if (url) discoveredMedia.add(url);
+            }
+        }
+        run();
+    } catch {}
+}
+
+window.addEventListener('load', scanPerformanceEntries);
 
 let observer = null;
 
@@ -130,7 +165,7 @@ async function handleDownload(url, element) {
             blob = await dataURLToBlob(url);
             filename = `data_${Date.now()}.${getFileExtension(blob.type)}`;
         } else {
-            chrome.runtime.sendMessage({ action: 'download', url, filename: `file_${Date.now()}` });
+            chrome.runtime.sendMessage({ action: 'download', url, filename: filenameForUrl(url) });
             return;
         }
 
@@ -221,10 +256,16 @@ function addButtons(element) {
 function run() {
     if (!extensionEnabled) return;
 
-    document.querySelectorAll('video, img, audio, a').forEach(el => {
-        const url = el.src || el.href;
-        if (url && (url.startsWith('blob:') || url.startsWith('data:'))) {
-            addButtons(el);
-        }
+    document.querySelectorAll('video, img, audio, a').forEach((el) => {
+        if (shouldAddButtons(el, mediaUrlOf(el))) addButtons(el);
     });
+}
+
+function filenameForUrl(url) {
+    let ext = 'bin';
+    try {
+        const match = new URL(url).pathname.match(/\.([a-z0-9]{2,5})$/i);
+        if (match) ext = match[1].toLowerCase();
+    } catch {}
+    return `media_${Date.now()}.${ext}`;
 }

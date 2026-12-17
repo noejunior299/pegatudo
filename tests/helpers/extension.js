@@ -11,6 +11,7 @@ const test = base.extend({
       headless: false,
       viewport: { width: 1280, height: 800 },
       acceptDownloads: true,
+      downloadsPath: path.join(__dirname, '..', '..', 'test-results', 'downloads'),
       args: [
         `--disable-extensions-except=${extensionPath}`,
         `--load-extension=${extensionPath}`,
