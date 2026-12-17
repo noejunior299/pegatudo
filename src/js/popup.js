@@ -52,6 +52,7 @@ document.getElementById("openDownloads").addEventListener("click", () => {
 // Media list of the active tab -------------------------------------------
 
 let activeTabId = null;
+let currentMedia = [];
 
 function shortLabel(kind, url) {
   const short = url.length > 48 ? `${url.slice(0, 45)}...` : url;
@@ -59,8 +60,11 @@ function shortLabel(kind, url) {
 }
 
 function renderMedia(media) {
+  currentMedia = media;
   const list = document.getElementById('mediaList');
+  const downloadAll = document.getElementById('downloadAll');
   list.textContent = '';
+  downloadAll.disabled = media.length === 0;
 
   if (!media.length) {
     const empty = document.createElement('li');
@@ -101,4 +105,13 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     }
     renderMedia(response.media || []);
   });
+});
+
+document.getElementById('downloadAll').addEventListener('click', async () => {
+  if (activeTabId === null) return;
+  for (const item of currentMedia) {
+    chrome.tabs.sendMessage(activeTabId, { action: 'downloadMedia', url: item.url });
+    // Small stagger so the browser does not treat the batch as a popup flood.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
 });
