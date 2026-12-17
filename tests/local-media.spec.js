@@ -55,6 +55,22 @@ test.describe('detecção de mídia na página local', () => {
     expect(download.suggestedFilename()).toMatch(/^data_\d+\.svg$/);
   });
 
+  test('baixar vídeo blob: dispara um download', async ({ page }, testInfo) => {
+    await page.goto(BLOB_PAGE);
+    await page.evaluate(() => window.makeBlobVideo());
+    const container = page.locator('.pega-tudo-container');
+    await expect(container).toHaveCount(1);
+
+    const screenshot = await page.screenshot();
+    await testInfo.attach('video-blob-com-botao', { body: screenshot, contentType: 'image/png' });
+    await page.screenshot({ path: 'test-results/screenshots/video-blob-com-botao.png' });
+
+    const downloadPromise = page.waitForEvent('download');
+    await container.locator('.pega-tudo-button').first().click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^blob_\d+\.webm$/);
+  });
+
   test('desligar a extensão remove a interface e impede novos botões', async ({ page, serviceWorker }) => {
     await page.goto(DATA_PAGE);
     await expect(page.locator('.pega-tudo-container').first()).toBeVisible();
