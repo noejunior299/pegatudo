@@ -200,6 +200,9 @@ function createButtonContainer(element, { hoverOnly = false } = {}) {
         .grab-everything-button.recording {
             background-color: #dc3545;
         }
+        .grab-everything-button.failed {
+            background-color: #dc3545;
+        }
     `;
     shadowRoot.appendChild(style);
 
@@ -212,7 +215,7 @@ function createButtonContainer(element, { hoverOnly = false } = {}) {
     return shadowRoot;
 }
 
-async function handleDownload(url, element) {
+async function handleDownload(url, button) {
     log(`Handling download for: ${url}`);
     let blob, filename;
 
@@ -238,7 +241,12 @@ async function handleDownload(url, element) {
             blob = await dataURLToBlob(url);
             filename = `data_${Date.now()}.${getFileExtension(blob.type)}`;
         } else {
-            chrome.runtime.sendMessage({ action: 'download', url, filename: filenameForUrl(url) });
+            chrome.runtime.sendMessage(
+                { action: 'download', url, filename: filenameForUrl(url) },
+                (response) => {
+                    if (!response?.success) showButtonError(button);
+                }
+            );
             return;
         }
 
@@ -253,8 +261,19 @@ async function handleDownload(url, element) {
 
     } catch (error) {
         log('Error:', error);
-        alert('Download failed. See console for details.');
+        showButtonError(button);
     }
+}
+
+// Brief "Failed" state on the button instead of an alert() on the page.
+function showButtonError(button) {
+    if (!button) return;
+    button.textContent = 'Failed';
+    button.classList.add('failed');
+    setTimeout(() => {
+        button.textContent = 'Download';
+        button.classList.remove('failed');
+    }, 3000);
 }
 
 async function startRecording(stream, button) {
@@ -308,7 +327,7 @@ function addButtons(element) {
         downloadButton.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
-            handleDownload(url, element);
+            handleDownload(url, downloadButton);
         };
         shadowRoot.appendChild(downloadButton);
     }
@@ -439,7 +458,7 @@ function wireHoverOnlyMedia(el) {
             button.onclick = (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                handleDownload(mediaUrlOf(el), el);
+                handleDownload(mediaUrlOf(el), button);
             };
             shadowRoot.appendChild(button);
             processedElements.add(el);

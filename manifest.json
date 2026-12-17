@@ -3,6 +3,7 @@
   "name": "GrabEverything",
   "version": "3.0",
   "description": "Download videos, images and other files from any website.",
+  "minimum_chrome_version": "111",
   "permissions": [
     "downloads",
     "activeTab",
