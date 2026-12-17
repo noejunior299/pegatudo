@@ -10,7 +10,8 @@
     "scripting",
     "unlimitedStorage",
     "tabs",
-    "debugger"
+    "debugger",
+    "offscreen"
   ],
   "background": {
     "service_worker": "src/js/background.js"

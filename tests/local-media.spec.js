@@ -44,6 +44,7 @@ test.describe('media detection on the local page', () => {
     // A <video> must also get the recording buttons.
     await expect(container.locator('.grab-everything-button').nth(1)).toHaveText('Record Screen');
     await expect(container.locator('.grab-everything-button').nth(2)).toHaveText('Record Video');
+    await expect(container.locator('.grab-everything-button').nth(3)).toHaveText('Capture Stream');
     expect(errors).toEqual([]);
   });
 
