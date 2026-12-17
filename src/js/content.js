@@ -34,17 +34,32 @@ chrome.runtime.onMessage.addListener((message) => {
 
 window.addEventListener('mediaDiscovered', (event) => {
     log('Discovered media:', event.detail);
-    // We need to find the element associated with this URL
-    // This is a simplified approach; a real implementation would need a more robust way to link URLs to elements
-    const elements = document.querySelectorAll(`[src="${event.detail.url}"]`);
-    elements.forEach(addButtons);
+    let discovered;
+    try {
+        discovered = new URL(event.detail.url, location.href).href;
+    } catch {
+        return;
+    }
+    // Liga a URL descoberta ao elemento de mídia correspondente.
+    document.querySelectorAll('video, img, audio, a').forEach((el) => {
+        const url = el.src || el.href;
+        if (!url) return;
+        try {
+            if (new URL(url, location.href).href === discovered) addButtons(el);
+        } catch {}
+    });
 });
+
+let observer = null;
 
 function initialize() {
     log('Initializing');
     run();
-    const observer = new MutationObserver(run);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
+    if (observer) return;
+    // Em document_start o <body> ainda pode não existir (ex.: YouTube).
+    const target = document.body || document.documentElement;
+    observer = new MutationObserver(run);
+    observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
 }
 
 function removeAllUI() {
@@ -52,6 +67,8 @@ function removeAllUI() {
 }
 
 function createButtonContainer(element) {
+    if (!element.parentElement) return null;
+
     const container = document.createElement('div');
     container.className = 'pega-tudo-container';
 
@@ -173,6 +190,7 @@ function addButtons(element) {
     if (processedElements.has(element) || !extensionEnabled) return;
 
     const shadowRoot = createButtonContainer(element);
+    if (!shadowRoot) return;
 
     const downloadButton = document.createElement('button');
     downloadButton.textContent = 'Baixar';

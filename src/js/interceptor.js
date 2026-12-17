@@ -1,21 +1,26 @@
-const originalFetch = window.fetch;
-window.fetch = async function(...args) {
-    const response = await originalFetch.apply(this, args);
-    const url = args[0] instanceof Request ? args[0].url : args[0];
+// Roda no mundo MAIN da página (ver manifest.json) para observar fetch/XHR reais.
+(() => {
+    const originalFetch = window.fetch;
+    window.fetch = async function (...args) {
+        const response = await originalFetch.apply(this, args);
+        try {
+            const url = args[0] instanceof Request ? args[0].url : String(args[0]);
+            if (response.headers.get('Content-Type')?.match(/video|image/)) {
+                window.dispatchEvent(new CustomEvent('mediaDiscovered', { detail: { url, type: 'fetch' } }));
+            }
+        } catch {}
+        return response;
+    };
 
-    if (response.headers.get('Content-Type')?.match(/video|image/)) {
-        window.dispatchEvent(new CustomEvent('mediaDiscovered', { detail: { url, type: 'fetch' } }));
-    }
-
-    return response;
-};
-
-const originalXhrOpen = window.XMLHttpRequest.prototype.open;
-window.XMLHttpRequest.prototype.open = function(method, url) {
-    this.addEventListener('load', () => {
-        if (this.responseURL && this.getResponseHeader('Content-Type')?.match(/video|image/)) {
-            window.dispatchEvent(new CustomEvent('mediaDiscovered', { detail: { url: this.responseURL, type: 'xhr' } }));
-        }
-    });
-    originalXhrOpen.apply(this, arguments);
-};
+    const originalXhrOpen = window.XMLHttpRequest.prototype.open;
+    window.XMLHttpRequest.prototype.open = function (method, url) {
+        this.addEventListener('load', () => {
+            try {
+                if (this.responseURL && this.getResponseHeader('Content-Type')?.match(/video|image/)) {
+                    window.dispatchEvent(new CustomEvent('mediaDiscovered', { detail: { url: this.responseURL, type: 'xhr' } }));
+                }
+            } catch {}
+        });
+        return originalXhrOpen.apply(this, arguments);
+    };
+})();
