@@ -236,6 +236,28 @@ test.describe('popup media list', () => {
       'http://localhost:8907/sample.webm',
     ]);
   });
+
+  test('popup toggle disables and re-enables the extension on the active tab', async ({ context, page, extensionId, serviceWorker }) => {
+    await page.goto(DATA_PAGE);
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.bringToFront();
+    await popup.reload();
+
+    // Clicking the visible slider toggles the hidden checkbox.
+    await popup.locator('label.toggle-switch').first().click();
+    await expect(popup.locator('#toggleStatus')).toHaveText('Disabled');
+    await expect(page.locator('.grab-everything-container')).toHaveCount(0);
+    expect(await serviceWorker.evaluate(() => chrome.storage.sync.get('extensionEnabled')))
+      .toEqual({ extensionEnabled: false });
+
+    await popup.locator('label.toggle-switch').first().click();
+    await expect(popup.locator('#toggleStatus')).toHaveText('Enabled');
+    // Buttons must come back after re-enabling (processed elements are reset).
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+  });
 });
 
 test.describe('https media', () => {
