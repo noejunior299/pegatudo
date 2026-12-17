@@ -164,6 +164,8 @@ async function stopMediaCapture() {
     } catch {}
 
     const downloads = [];
+    // Shared base name so the video/audio pair is easy to mux afterwards.
+    const base = Date.now();
     for (const [kind, group] of groups) {
         if (!group.chunks.length) continue;
         try {
@@ -176,7 +178,7 @@ async function stopMediaCapture() {
             });
             if (!assembled?.objectUrl) continue;
 
-            const filename = `capture_${kind}_${Date.now()}.${extensionForMime(group.mimeType)}`;
+            const filename = `capture_${base}_${kind}.${extensionForMime(group.mimeType)}`;
             const downloadId = await chrome.downloads.download({
                 url: assembled.objectUrl,
                 filename,
