@@ -1,23 +1,6 @@
-async function blobToDataURL(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-    });
-}
-
 async function dataURLToBlob(dataURL) {
     const res = await fetch(dataURL);
     return await res.blob();
-}
-
-async function blobToArrayBuffer(blob) {
-    return await blob.arrayBuffer();
-}
-
-function arrayBufferToBlob(buffer, type) {
-    return new Blob([buffer], { type });
 }
 
 function getFileExtension(mimeType) {

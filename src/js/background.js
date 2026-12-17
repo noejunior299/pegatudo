@@ -48,7 +48,7 @@ const MEDIA_MIME = /^(video|audio)\//;
 // CDNs often serve segments as application/octet-stream: fall back to the URL.
 const MEDIA_URL = /\.(mp4|m4s|m4v|m4a|webm|ts|mp3|aac)(\?|$)/i;
 
-let capture = null; // { tabId, requests: Map<requestId, {...}>, counter, segments }
+let capture = null; // { tabId, requests: Map<requestId, {...}>, requestOrder: Map<requestId, number>, counter, segments }
 
 function mediaKind({ mimeType, url }) {
     if (mimeType.startsWith('audio/')) return 'audio';
@@ -75,7 +75,7 @@ async function startMediaCapture(tabId) {
         return { success: false, error: `Could not attach the debugger: ${error.message}` };
     }
 
-    capture = { tabId, requests: new Map(), counter: 0, segments: 0 };
+    capture = { tabId, requests: new Map(), requestOrder: new Map(), counter: 0, segments: 0 };
     updateBadge(tabId, '0');
     await chrome.debugger.sendCommand({ tabId }, 'Network.enable', {
         maxTotalBufferSize: 200 * 1024 * 1024,
@@ -89,8 +89,19 @@ async function startMediaCapture(tabId) {
 
 chrome.debugger.onEvent.addListener((source, method, params) => {
     if (!capture || source.tabId !== capture.tabId) return;
+
+    if (method === 'Network.requestWillBeSent') {
+        // Segment order must follow the request order, not the response
+        // arrival order (media segments can finish out of order).
+        capture.requestOrder.set(params.requestId, capture.counter++);
+        return;
+    }
+
     if (method === 'Network.responseReceived') {
         const { requestId, response } = params;
+        const order = capture.requestOrder.get(requestId) ?? capture.counter++;
+        capture.requestOrder.delete(requestId);
+
         const mimeType = (response.mimeType || '').toLowerCase();
         const isMedia = MEDIA_MIME.test(mimeType) ||
             (/^application\/octet-stream/.test(mimeType) && MEDIA_URL.test(response.url));
@@ -100,7 +111,7 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
             requestId,
             url: response.url,
             mimeType,
-            order: capture.counter++,
+            order,
         });
         capture.segments += 1;
         updateBadge(capture.tabId, String(capture.segments));
