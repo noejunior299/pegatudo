@@ -21,7 +21,10 @@ test.describe('Vimeo', () => {
 
     // The player uses MediaSource: the <video> src is blob:. The player recreates
     // the element, so we resolve the video on the fly via evaluate instead of holding the locator.
-    await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
+    // Datacenter IPs (or consent walls) may prevent the player from loading: skip then.
+    const playerLoaded = await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 })
+      .then(() => true, () => false);
+    test.skip(!playerLoaded, 'Vimeo player did not load in this environment');
     await page.evaluate(() => document.querySelector('video')?.scrollIntoView({ block: 'center' }));
 
     const container = page.locator('.grab-everything-container[data-media-url^="blob:"]').first();
