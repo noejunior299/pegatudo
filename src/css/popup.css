@@ -195,3 +195,49 @@ input:checked + .slider:before {
     color: #2c3e50;
     margin-bottom: 15px;
 }
+
+.media-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 180px;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.media-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px solid #eee;
+}
+
+.media-label {
+    flex: 1;
+    font-size: 12px;
+    color: #555;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.media-list button {
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.media-list button:hover {
+    background-color: #0056b3;
+}
+
+.media-empty {
+    color: #888;
+    font-size: 12px;
+    justify-content: center;
+}

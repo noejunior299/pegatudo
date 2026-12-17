@@ -48,3 +48,57 @@ document.getElementById('debugModeToggle').addEventListener('change', (e) => {
 document.getElementById("openDownloads").addEventListener("click", () => {
   chrome.tabs.create({ url: "chrome://downloads" });
 });
+
+// Media list of the active tab -------------------------------------------
+
+let activeTabId = null;
+
+function shortLabel(kind, url) {
+  const short = url.length > 48 ? `${url.slice(0, 45)}...` : url;
+  return `${kind}: ${short}`;
+}
+
+function renderMedia(media) {
+  const list = document.getElementById('mediaList');
+  list.textContent = '';
+
+  if (!media.length) {
+    const empty = document.createElement('li');
+    empty.className = 'media-empty';
+    empty.textContent = 'No media detected on this page.';
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const item of media) {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'media-label';
+    label.textContent = shortLabel(item.kind, item.url);
+    label.title = item.url;
+
+    const button = document.createElement('button');
+    button.textContent = 'Download';
+    button.addEventListener('click', () => {
+      chrome.tabs.sendMessage(activeTabId, { action: 'downloadMedia', url: item.url });
+    });
+
+    li.append(label, button);
+    list.appendChild(li);
+  }
+}
+
+chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+  activeTabId = tabs[0]?.id ?? null;
+  if (activeTabId === null) {
+    renderMedia([]);
+    return;
+  }
+  chrome.tabs.sendMessage(activeTabId, { action: 'getMedia' }, (response) => {
+    if (chrome.runtime.lastError || !response) {
+      renderMedia([]);
+      return;
+    }
+    renderMedia(response.media || []);
+  });
+});
