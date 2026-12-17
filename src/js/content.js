@@ -73,8 +73,10 @@ window.addEventListener('mediaDiscovered', (event) => {
 function scanPerformanceEntries() {
     try {
         for (const entry of performance.getEntriesByType('resource')) {
-            if (/^(video|audio|img)$/.test(entry.initiatorType) ||
-                /\.(mp4|webm|m3u8|mp3|m4a|ogg|wav|png|jpe?g|gif|webp)(\?|$)/i.test(entry.name)) {
+            // Only media entries: images are handled on hover to avoid
+            // covering every thumbnail on a page with buttons.
+            if (/^(video|audio)$/.test(entry.initiatorType) ||
+                /\.(mp4|webm|m3u8|mp3|m4a|ogg|wav)(\?|$)/i.test(entry.name)) {
                 const url = normalizeUrl(entry.name);
                 if (url) discoveredMedia.add(url);
             }
@@ -136,12 +138,18 @@ function schedulePositionUpdate() {
 window.addEventListener('scroll', schedulePositionUpdate, { passive: true, capture: true });
 window.addEventListener('resize', schedulePositionUpdate);
 
-function createButtonContainer(element) {
+function createButtonContainer(element, { hoverOnly = false } = {}) {
     if (!element.isConnected) return null;
 
     const container = document.createElement('div');
     container.className = 'grab-everything-container';
     container.dataset.mediaUrl = mediaUrlOf(element) || '';
+    if (hoverOnly) {
+        // Plain https images only show the button while hovered (#7).
+        container.classList.add('hover-only');
+        container.addEventListener('mouseenter', () => container.classList.add('visible'));
+        container.addEventListener('mouseleave', () => container.classList.remove('visible'));
+    }
 
     const shadowRoot = container.attachShadow({ mode: 'open' });
 
@@ -352,11 +360,47 @@ function toggleVideoCapture(video, button) {
     button.classList.add('recording');
 }
 
+const hoverWired = new WeakSet();
+
+// Plain https images get a button lazily, only while the pointer is over them.
+function wireHoverOnlyMedia(el) {
+    if (hoverWired.has(el)) return;
+    hoverWired.add(el);
+
+    const show = () => {
+        if (!processedElements.has(el)) {
+            const shadowRoot = createButtonContainer(el, { hoverOnly: true });
+            if (!shadowRoot) return;
+            const button = document.createElement('button');
+            button.textContent = 'Download';
+            button.className = 'grab-everything-button';
+            button.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleDownload(mediaUrlOf(el), el);
+            };
+            shadowRoot.appendChild(button);
+            processedElements.add(el);
+        }
+        placedButtons.get(el)?.classList.add('visible');
+    };
+    const hide = () => placedButtons.get(el)?.classList.remove('visible');
+
+    el.addEventListener('mouseenter', show);
+    el.addEventListener('mouseleave', hide);
+}
+
 function run() {
     if (!extensionEnabled) return;
 
     document.querySelectorAll('video, img, audio, a').forEach((el) => {
-        if (shouldAddButtons(el, mediaUrlOf(el))) addButtons(el);
+        const url = mediaUrlOf(el);
+        if (!url) return;
+        if (shouldAddButtons(el, url)) {
+            addButtons(el);
+        } else if (el.tagName === 'IMG' && /^https?:/i.test(url)) {
+            wireHoverOnlyMedia(el);
+        }
     });
     schedulePositionUpdate();
 }
