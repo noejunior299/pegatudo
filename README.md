@@ -41,6 +41,7 @@ grab-everything/
 │   │   ├── background.js
 │   │   ├── content.js
 │   │   ├── interceptor.js
+│   │   ├── offscreen.js
 │   │   ├── popup.js
 │   │   └── utils.js
 │   └── css/
@@ -49,7 +50,9 @@ grab-everything/
 ├── icons/
 ├── tests/            # Playwright e2e suite
 ├── docs/screenshots/
+├── scripts/          # package.mjs (dist zip)
 ├── popup.html
+├── offscreen.html
 ├── manifest.json
 ├── playwright.config.js
 ├── package.json
@@ -57,6 +60,16 @@ grab-everything/
 ├── LICENSE
 └── CONTRIBUTING.md
 ```
+
+## 🏗️ Architecture
+
+- **`interceptor.js`** - runs in the page's MAIN world at `document_start`, hooks `fetch`/XHR and emits `mediaDiscovered` events for media responses.
+- **`content.js`** - isolated world: injects the button toolbar over media, keeps the per-tab media registry, answers popup messages, and downloads `blob:`/`data:` media locally.
+- **`background.js`** - service worker: downloads http(s) media through `chrome.downloads` and captures MSE segments via `chrome.debugger`.
+- **`offscreen.js`** - offscreen document that assembles captured segments into Blob URLs (service workers cannot call `URL.createObjectURL`).
+- **`popup.js`** - popup toggles and the media list of the active tab.
+
+To build a distributable zip: `npm run package` (writes `dist/grab-everything-<version>.zip`).
 
 ## 📸 Screenshots
 
