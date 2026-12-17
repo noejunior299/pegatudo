@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>PegaTudo fixture - blob URL</title></head>
+<body>
+  <video id="blob-video" muted playsinline width="160" height="120"></video>
+
+  <script>
+    // Gera um vídeo real em memória (canvas -> MediaRecorder) e usa uma blob: URL.
+    window.makeBlobVideo = async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 120;
+      const ctx = canvas.getContext('2d');
+      let hue = 0;
+      const draw = () => {
+        hue = (hue + 7) % 360;
+        ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+        ctx.fillRect(0, 0, 160, 120);
+        requestAnimationFrame(draw);
+      };
+      draw();
+
+      const stream = canvas.captureStream(10);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      const stopped = new Promise((resolve) => (recorder.onstop = resolve));
+      recorder.start();
+      await new Promise((r) => setTimeout(r, 300));
+      recorder.stop();
+      await stopped;
+
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      document.getElementById('blob-video').src = url;
+      return url;
+    };
+  </script>
+</body>
+</html>

@@ -49,6 +49,20 @@ pegatudo/
 └── CONTRIBUTING.md
 ```
 
+## 🧪 Testes
+
+Testes e2e com [Playwright](https://playwright.dev) carregando a extensão no Chromium:
+
+```bash
+npm install
+npx playwright install chromium
+npm test        # em ambiente sem display: xvfb-run -a npm test
+```
+
+- Testes locais: fixtures servidas em `http://localhost:8907` (vídeo `blob:`, imagem `data:`, mídia dinâmica, download, toggle).
+- X (x.com) logado: defina `X_COOKIES_JSON` com os cookies da sessão para rodar o teste do feed.
+- YouTube: em IPs de datacenter o player pode cair na verificação anti-bot; nesse caso o teste do botão é pulado.
+
 ## Licença
 
 Este projeto está licenciado sob a Licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
