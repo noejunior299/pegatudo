@@ -68,6 +68,8 @@ function mediaUrlOf(el) {
 }
 
 function shouldAddButtons(el, url) {
+    // Live MediaStream videos (srcObject) have no URL but can be recorded.
+    if (/^(video|audio)$/i.test(el.tagName) && el.srcObject) return true;
     if (!url) return false;
     if (url.startsWith('blob:') || url.startsWith('data:')) return true;
     // Regular videos/audio from any site (YouTube-like players use blob:, but
@@ -115,6 +117,9 @@ function initialize() {
     const target = document.body || document.documentElement;
     observer = new MutationObserver(run);
     observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
+    // srcObject is a property (no attribute mutation) and JS-assigned src does
+    // not always hit the attribute filter: media events cover both.
+    ['loadedmetadata', 'play', 'emptied'].forEach((type) => document.addEventListener(type, run, true));
 }
 
 const placedButtons = new Map(); // media element -> button container
@@ -293,15 +298,18 @@ function addButtons(element) {
     const shadowRoot = createButtonContainer(element);
     if (!shadowRoot) return;
 
-    const downloadButton = document.createElement('button');
-    downloadButton.textContent = 'Download';
-    downloadButton.className = 'grab-everything-button';
-    downloadButton.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        handleDownload(element.src || element.href, element);
-    };
-    shadowRoot.appendChild(downloadButton);
+    const url = mediaUrlOf(element);
+    if (url) {
+        const downloadButton = document.createElement('button');
+        downloadButton.textContent = 'Download';
+        downloadButton.className = 'grab-everything-button';
+        downloadButton.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleDownload(url, element);
+        };
+        shadowRoot.appendChild(downloadButton);
+    }
 
     if (element.tagName === 'VIDEO') {
         const recordButton = document.createElement('button');
@@ -458,11 +466,10 @@ function run() {
 
     document.querySelectorAll('video, img, audio, a').forEach((el) => {
         const url = mediaUrlOf(el);
-        if (!url) return;
         if (shouldAddButtons(el, url)) {
             addButtons(el);
-            registerMedia(url, kindOf(el));
-        } else if (el.tagName === 'IMG' && /^https?:/i.test(url)) {
+            if (url) registerMedia(url, kindOf(el));
+        } else if (url && el.tagName === 'IMG' && /^https?:/i.test(url)) {
             wireHoverOnlyMedia(el);
         }
     });

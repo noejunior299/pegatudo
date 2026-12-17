@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>GrabEverything fixture - live stream</title></head>
+<body>
+  <video id="live-video" muted playsinline width="160" height="120"></video>
+
+  <script>
+    // Simulates a live stream/camera: a MediaStream assigned via srcObject.
+    window.startLiveStream = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 120;
+      const ctx = canvas.getContext('2d');
+      let hue = 0;
+      setInterval(() => {
+        hue = (hue + 10) % 360;
+        ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+        ctx.fillRect(0, 0, 160, 120);
+      }, 100);
+      const stream = canvas.captureStream(10);
+      const video = document.getElementById('live-video');
+      video.srcObject = stream;
+      video.play().catch(() => {});
+      return stream;
+    };
+  </script>
+</body>
+</html>

@@ -6,6 +6,7 @@ const BLOB_PAGE = 'http://localhost:8907/blob-video.html';
 const HTTP_PAGE = 'http://localhost:8907/http-video.html';
 const IFRAME_PAGE = 'http://localhost:8907/iframe.html';
 const META_PAGE = 'http://localhost:8907/meta-media.html';
+const LIVE_PAGE = 'http://localhost:8907/live-video.html';
 
 async function getMediaFromTab(serviceWorker, tabUrl) {
   return serviceWorker.evaluate(async (url) => {
@@ -48,8 +49,21 @@ test.describe('media detection on the local page', () => {
     expect(errors).toEqual([]);
   });
 
-  test('adds a "Download" button to a data: image', async ({ page }) => {
-    await page.goto(DATA_PAGE);
+  test('MediaStream (srcObject) video gets the record buttons only', async ({ page }) => {
+    await page.goto(LIVE_PAGE);
+    await page.evaluate(() => window.startLiveStream());
+
+    const container = page.locator('.grab-everything-container');
+    await expect(container).toHaveCount(1);
+    const buttons = container.locator('.grab-everything-button');
+    // No URL to download, but the video can be recorded/captured.
+    await expect(buttons).toHaveCount(3);
+    await expect(buttons.first()).toHaveText('Record Screen');
+    await expect(buttons.nth(1)).toHaveText('Record Video');
+    await expect(buttons.nth(2)).toHaveText('Capture Stream');
+  });
+
+  test('adds a "Download" button to a data: image', async ({ page }) => {    await page.goto(DATA_PAGE);
     const container = page.locator('.grab-everything-container');
     await expect(container).toHaveCount(1);
     await expect(container.locator('.grab-everything-button')).toHaveText('Download');
