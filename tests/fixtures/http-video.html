@@ -7,6 +7,15 @@
   <script>
     // A "video" request the interceptor is supposed to see (fetch from the page itself).
     window.fetchHttpVideo = () => fetch('/sample.webm');
+    // An image loaded over the network, with the element inserted only afterwards.
+    window.fetchImage = () => fetch('/sample.png');
+    window.insertLateImage = () => {
+      const img = document.createElement('img');
+      img.id = 'late-img';
+      img.src = '/sample.png';
+      document.body.appendChild(img);
+      return img;
+    };
   </script>
 </body>
 </html>

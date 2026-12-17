@@ -64,8 +64,8 @@ npx playwright install chromium
 npm test        # on a machine without a display: xvfb-run -a npm test
 ```
 
-- Local tests: fixtures served at `http://localhost:8907` (blob video, data image, dynamic media, downloads, toggle).
-- Public sites: YouTube, Vimeo, TikTok, Facebook and Instagram (login walls are checked to ensure injection causes no errors).
+- Local tests: fixtures served at `http://localhost:8907` (blob video, data image, https video, dynamic media, network discovery, downloads, toggle).
+- Public sites: YouTube, Vimeo, TikTok, W3Schools, Facebook and Instagram (login walls are checked to ensure injection causes no errors).
 - X (x.com) signed in: set `X_COOKIES_JSON` with the session cookies to run the feed test.
 - YouTube: on datacenter IPs the player may hit the anti-bot check; the button test is skipped in that case.
 
