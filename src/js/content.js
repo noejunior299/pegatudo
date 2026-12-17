@@ -409,6 +409,17 @@ function wireHoverOnlyMedia(el) {
     el.addEventListener('mouseleave', hide);
 }
 
+// Open Graph metadata often exposes the direct media URL (og:video is the
+// usual fallback on Facebook/Instagram pages).
+function scanMetaMedia() {
+    document.querySelectorAll('meta[property^="og:"], meta[name^="og:"]').forEach((meta) => {
+        const property = meta.getAttribute('property') || meta.getAttribute('name') || '';
+        if (!/^og:(video|image)(:|$)/.test(property)) return;
+        const url = meta.getAttribute('content');
+        if (url) registerMedia(url, 'meta');
+    });
+}
+
 function run() {
     if (!extensionEnabled) return;
 
@@ -422,6 +433,7 @@ function run() {
             wireHoverOnlyMedia(el);
         }
     });
+    scanMetaMedia();
     schedulePositionUpdate();
 }
 

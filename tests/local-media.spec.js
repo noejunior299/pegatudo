@@ -5,6 +5,18 @@ const DATA_PAGE = 'http://localhost:8907/video-page.html';
 const BLOB_PAGE = 'http://localhost:8907/blob-video.html';
 const HTTP_PAGE = 'http://localhost:8907/http-video.html';
 const IFRAME_PAGE = 'http://localhost:8907/iframe.html';
+const META_PAGE = 'http://localhost:8907/meta-media.html';
+
+async function getMediaFromTab(serviceWorker, tabUrl) {
+  return serviceWorker.evaluate(async (url) => {
+    try {
+      const [tab] = await chrome.tabs.query({ url });
+      return await chrome.tabs.sendMessage(tab.id, { action: 'getMedia' });
+    } catch {
+      return { media: [] };
+    }
+  }, tabUrl);
+}
 
 test.describe('extension loaded', () => {
   test('the extension service worker is registered', async ({ serviceWorker, extensionId }) => {
@@ -151,6 +163,42 @@ test.describe('popup media list', () => {
     await item.locator('button').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^blob_\d+\.webm$/);
+  });
+
+  test('og:video and og:image metadata appear in the media list', async ({ page, serviceWorker }) => {
+    await page.goto(META_PAGE);
+
+    await expect.poll(async () => {
+      const response = await getMediaFromTab(serviceWorker, META_PAGE);
+      return response.media.map((m) => m.url).sort();
+    }).toEqual([
+      'http://localhost:8907/sample.png',
+      'http://localhost:8907/sample.webm',
+    ]);
+
+    const response = await getMediaFromTab(serviceWorker, META_PAGE);
+    expect(response.media.every((m) => m.kind === 'meta')).toBe(true);
+  });
+
+  test('popup downloads an og:video entry through chrome.downloads', async ({ context, page, extensionId, serviceWorker }) => {
+    await page.goto(META_PAGE);
+    // Wait until the content script published the meta entries.
+    await expect.poll(async () => (await getMediaFromTab(serviceWorker, META_PAGE)).media.length).toBe(2);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.bringToFront();
+    await popup.reload();
+
+    const item = popup.locator('#mediaList li', { hasText: 'sample.webm' }).first();
+    await expect(item).toBeVisible();
+    await item.locator('button').click();
+
+    await expect.poll(
+      () => serviceWorker.evaluate(async () =>
+        (await chrome.downloads.search({ url: 'http://localhost:8907/sample.webm' })).map((i) => i.state)),
+      { timeout: 15_000 }
+    ).toContain('complete');
   });
 });
 

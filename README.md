@@ -10,7 +10,7 @@ GrabEverything is a Chrome extension that changes the way you download content f
 *   **Format support:** `Blob`, `File`, `ArrayBuffer`, `Data URLs`, `MediaStream` and `Object URLs`.
 *   **Screen recording:** record the screen, camera or audio straight from the browser.
 *   **Progressive downloads:** follow the progress of large downloads.
-*   **Smart detection:** detects media inserted dynamically into the page.
+*   **Smart detection:** detects media inserted dynamically into the page and from Open Graph metadata.
 *   **Popup media list:** see every media detected on the current tab and download it from the popup.
 *   **Isolated UI:** the interface does not conflict with the page's own styles.
 *   **Debug mode:** enable it to see detailed logs in the console.
