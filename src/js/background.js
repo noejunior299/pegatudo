@@ -15,6 +15,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         stopMediaCapture().then(sendResponse);
         return true;
     }
+    if (message.action === "getCaptureState") {
+        sendResponse({ capturing: !!capture, tabId: capture?.tabId ?? null, segments: capture?.segments ?? 0 });
+    }
 });
 
 // Downloads through the browser itself: chrome.downloads keeps cookies/session

@@ -105,6 +105,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     }
     renderMedia(response.media || []);
   });
+  syncCaptureState();
 });
 
 document.getElementById('downloadAll').addEventListener('click', async () => {
@@ -137,3 +138,19 @@ document.getElementById('captureToggle').addEventListener('click', () => {
     chrome.runtime.sendMessage({ action: 'stopMediaCapture' });
   }
 });
+
+// Reflects a capture that is already running when the popup opens.
+function syncCaptureState() {
+  chrome.runtime.sendMessage({ action: 'getCaptureState' }, (state) => {
+    if (!state?.capturing) return;
+    const button = document.getElementById('captureToggle');
+    if (state.tabId === activeTabId) {
+      capturing = true;
+      button.textContent = 'Stop Stream Capture';
+      button.classList.add('recording');
+    } else {
+      button.disabled = true;
+      button.title = 'A capture is already running in another tab';
+    }
+  });
+}
