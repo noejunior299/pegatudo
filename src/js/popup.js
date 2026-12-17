@@ -115,3 +115,25 @@ document.getElementById('downloadAll').addEventListener('click', async () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
 });
+
+// Segment capture for the active tab (works even when the player has no
+// visible media element to hover, e.g. Facebook/Instagram).
+let capturing = false;
+
+document.getElementById('captureToggle').addEventListener('click', () => {
+  const button = document.getElementById('captureToggle');
+  if (!capturing) {
+    chrome.runtime.sendMessage({ action: 'startMediaCapture', tabId: activeTabId }, (response) => {
+      if (response?.success) {
+        capturing = true;
+        button.textContent = 'Stop Stream Capture';
+        button.classList.add('recording');
+      }
+    });
+  } else {
+    capturing = false;
+    button.textContent = 'Capture Stream';
+    button.classList.remove('recording');
+    chrome.runtime.sendMessage({ action: 'stopMediaCapture' });
+  }
+});

@@ -227,6 +227,26 @@ input:checked + .slider:before {
     cursor: not-allowed;
 }
 
+#captureToggle {
+    width: 100%;
+    margin-top: 12px;
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+#captureToggle:hover {
+    background-color: #0056b3;
+}
+
+#captureToggle.recording {
+    background-color: #dc3545;
+}
+
 .media-list {
     list-style: none;
     margin: 0;

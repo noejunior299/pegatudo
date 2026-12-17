@@ -55,4 +55,13 @@ function collectExtensionErrors(page) {
   return errors;
 }
 
-module.exports = { test, expect, collectExtensionErrors };
+// Makes the tab showing `url` the active one (page.bringToFront() is not
+// reliable for chrome.tabs.query({ active: true })).
+async function activateTab(serviceWorker, url) {
+  await serviceWorker.evaluate(async (tabUrl) => {
+    const [tab] = await chrome.tabs.query({ url: tabUrl });
+    await chrome.tabs.update(tab.id, { active: true });
+  }, url);
+}
+
+module.exports = { test, expect, collectExtensionErrors, activateTab };

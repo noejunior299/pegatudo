@@ -8,7 +8,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     }
     if (message.action === "startMediaCapture") {
-        startMediaCapture(sender.tab?.id).then(sendResponse);
+        startMediaCapture(message.tabId ?? sender.tab?.id).then(sendResponse);
         return true;
     }
     if (message.action === "stopMediaCapture") {
