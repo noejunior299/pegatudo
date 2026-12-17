@@ -122,6 +122,7 @@ test.describe('media detection on the local page', () => {
       await window.makeBlobVideo();
       const video = document.getElementById('blob-video');
       video.muted = true;
+      video.loop = true; // the generated clip is short: keep frames flowing
       await video.play().catch(() => {});
     });
     // Only start capturing once frames are actually being produced.
@@ -332,5 +333,37 @@ test.describe('https media', () => {
     await frame.waitForFunction(() => typeof window.makeBlobVideo === 'function');
     await frame.evaluate(() => window.makeBlobVideo());
     await expect(page.frameLocator('#media-frame').locator('.grab-everything-container')).toHaveCount(1);
+  });
+});
+
+test.describe('stream capture', () => {
+  test('captures network media segments, counts them on the badge and assembles the file', async ({ page, serviceWorker }) => {
+    await page.goto(HTTP_PAGE);
+    const container = page.locator('.grab-everything-container');
+    await expect(container).toHaveCount(1);
+    const streamButton = container.locator('.grab-everything-button').nth(3);
+    await expect(streamButton).toHaveText('Capture Stream');
+
+    const tabId = await serviceWorker.evaluate(async () =>
+      (await chrome.tabs.query({ url: 'http://localhost:8907/http-video.html' }))[0]?.id);
+    const badge = () => serviceWorker.evaluate(async (id) => chrome.action.getBadgeText({ tabId: id }), tabId);
+
+    await streamButton.click();
+    await expect(streamButton).toHaveText('Stop Stream Capture', { timeout: 15_000 });
+
+    // Requests made after the debugger is attached are the captured segments.
+    await page.evaluate(() => window.fetchHttpVideo());
+    await expect.poll(badge, { timeout: 15_000 }).toMatch(/^[1-9]\d*$/);
+
+    await page.evaluate(() => window.fetchHttpVideo());
+    await page.waitForTimeout(500);
+    await streamButton.click();
+    await expect.poll(badge, { timeout: 15_000 }).toBe('');
+
+    await expect.poll(
+      () => serviceWorker.evaluate(async () =>
+        (await chrome.downloads.search({})).filter((item) => item.bytesReceived > 0).map((item) => item.mime)),
+      { timeout: 30_000 }
+    ).toContain('video/webm');
   });
 });
