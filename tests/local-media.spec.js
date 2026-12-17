@@ -200,6 +200,27 @@ test.describe('popup media list', () => {
       { timeout: 15_000 }
     ).toContain('complete');
   });
+
+  test('popup Download All downloads every listed media', async ({ context, page, extensionId, serviceWorker }) => {
+    await page.goto(META_PAGE);
+    await expect.poll(async () => (await getMediaFromTab(serviceWorker, META_PAGE)).media.length).toBe(2);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await page.bringToFront();
+    await popup.reload();
+
+    await expect(popup.locator('#mediaList li')).toHaveCount(2);
+    await popup.locator('#downloadAll').click();
+
+    await expect.poll(
+      () => serviceWorker.evaluate(async () => (await chrome.downloads.search({})).map((i) => i.url).sort()),
+      { timeout: 20_000 }
+    ).toEqual([
+      'http://localhost:8907/sample.png',
+      'http://localhost:8907/sample.webm',
+    ]);
+  });
 });
 
 test.describe('https media', () => {
