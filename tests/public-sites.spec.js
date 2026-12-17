@@ -33,6 +33,7 @@ test.describe('Vimeo', () => {
     // A <video> must also get the recording button.
     await expect(container.locator('.grab-everything-button').nth(1)).toHaveText('Record Screen');
     await expect(container.locator('.grab-everything-button').nth(2)).toHaveText('Record Video');
+    await expect(container.locator('.grab-everything-button').nth(3)).toHaveText('Capture Stream');
 
     // #13: the buttons must be the topmost element at their position (not
     // covered by the player overlay or the sticky header).
@@ -64,5 +65,31 @@ test.describe('Vimeo', () => {
     const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
     await container.locator('.grab-everything-button').first().dispatchEvent('click');
     await downloadPromise;
+  });
+
+  test('capturing the stream reassembles the media segments', async ({ page, serviceWorker }) => {
+    await page.goto(VIMEO_URL, { waitUntil: 'domcontentloaded' });
+    const playerLoaded = await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 })
+      .then(() => true, () => false);
+    test.skip(!playerLoaded, 'Vimeo player did not load in this environment');
+
+    const container = page.locator('.grab-everything-container[data-media-url^="blob:"]').first();
+    await expect(container).toBeAttached({ timeout: 30_000 });
+    const streamButton = container.locator('.grab-everything-button').nth(3);
+    await expect(streamButton).toHaveText('Capture Stream');
+
+    await streamButton.click();
+    await expect(streamButton).toHaveText('Stop Stream Capture', { timeout: 15_000 });
+    await page.waitForTimeout(6000); // let the player fetch a few segments
+    await streamButton.click();
+
+    // The assembled file is downloaded via chrome.downloads (not a page download).
+    await expect.poll(
+      () => serviceWorker.evaluate(async () =>
+        (await chrome.downloads.search({}))
+          .filter((item) => item.bytesReceived > 1000)
+          .map((item) => item.mime)),
+      { timeout: 90_000 }
+    ).toContain('video/mp4');
   });
 });

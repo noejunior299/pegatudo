@@ -324,9 +324,42 @@ function addButtons(element) {
             toggleVideoCapture(element, captureButton);
         };
         shadowRoot.appendChild(captureButton);
+
+        const streamButton = document.createElement('button');
+        streamButton.textContent = 'Capture Stream';
+        streamButton.className = 'grab-everything-button';
+        streamButton.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleStreamCapture(streamButton);
+        };
+        shadowRoot.appendChild(streamButton);
     }
 
     processedElements.add(element);
+}
+
+let streamCapturing = false;
+
+// Captures the network media segments of the tab through chrome.debugger and
+// reassembles the original file (see background.js).
+function toggleStreamCapture(button) {
+    if (!streamCapturing) {
+        chrome.runtime.sendMessage({ action: 'startMediaCapture' }, (response) => {
+            if (response?.success) {
+                streamCapturing = true;
+                button.textContent = 'Stop Stream Capture';
+                button.classList.add('recording');
+            } else {
+                log('Capture failed:', response?.error);
+            }
+        });
+    } else {
+        streamCapturing = false;
+        button.textContent = 'Capture Stream';
+        button.classList.remove('recording');
+        chrome.runtime.sendMessage({ action: 'stopMediaCapture' });
+    }
 }
 
 let captureRecorder = null;
