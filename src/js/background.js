@@ -42,8 +42,25 @@ function handleDownload({ url, filename }, sendResponse) {
 // call URL.createObjectURL().
 
 const MEDIA_MIME = /^(video|audio)\//;
+// CDNs often serve segments as application/octet-stream: fall back to the URL.
+const MEDIA_URL = /\.(mp4|m4s|m4v|m4a|webm|ts|mp3|aac)(\?|$)/i;
 
-let capture = null; // { tabId, requests: Map<requestId, {url, mimeType, order}>, counter }
+let capture = null; // { tabId, requests: Map<requestId, {...}>, counter, segments }
+
+function mediaKind({ mimeType, url }) {
+    if (mimeType.startsWith('audio/')) return 'audio';
+    if (mimeType.startsWith('video/')) return 'video';
+    return /\.(m4a|aac|mp3)(\?|$)/i.test(url) ? 'audio' : 'video';
+}
+
+function groupMimeType(info) {
+    if (/^(video|audio)\//.test(info.mimeType)) return info.mimeType;
+    return mediaKind(info) === 'audio' ? 'audio/mp4' : 'video/mp4';
+}
+
+function updateBadge(tabId, text) {
+    chrome.action.setBadgeText({ tabId, text });
+}
 
 async function startMediaCapture(tabId) {
     if (capture) return { success: false, error: 'A capture is already running' };
@@ -55,12 +72,15 @@ async function startMediaCapture(tabId) {
         return { success: false, error: `Could not attach the debugger: ${error.message}` };
     }
 
-    capture = { tabId, requests: new Map(), counter: 0 };
+    capture = { tabId, requests: new Map(), counter: 0, segments: 0 };
+    updateBadge(tabId, '0');
     await chrome.debugger.sendCommand({ tabId }, 'Network.enable', {
         maxTotalBufferSize: 200 * 1024 * 1024,
         maxResourceBufferSize: 50 * 1024 * 1024,
         maxPostDataSize: 0,
     });
+    // Cached responses have no body available for Network.getResponseBody.
+    await chrome.debugger.sendCommand({ tabId }, 'Network.setCacheDisabled', { cacheDisabled: true });
     return { success: true };
 }
 
@@ -69,19 +89,26 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
     if (method === 'Network.responseReceived') {
         const { requestId, response } = params;
         const mimeType = (response.mimeType || '').toLowerCase();
-        if (MEDIA_MIME.test(mimeType)) {
-            capture.requests.set(requestId, {
-                requestId,
-                url: response.url,
-                mimeType,
-                order: capture.counter++,
-            });
-        }
+        const isMedia = MEDIA_MIME.test(mimeType) ||
+            (/^application\/octet-stream/.test(mimeType) && MEDIA_URL.test(response.url));
+        if (!isMedia) return;
+
+        capture.requests.set(requestId, {
+            requestId,
+            url: response.url,
+            mimeType,
+            order: capture.counter++,
+        });
+        capture.segments += 1;
+        updateBadge(capture.tabId, String(capture.segments));
     }
 });
 
 chrome.debugger.onDetach.addListener((source) => {
-    if (capture && source.tabId === capture.tabId) capture = null;
+    if (capture && source.tabId === capture.tabId) {
+        updateBadge(source.tabId, '');
+        capture = null;
+    }
 });
 
 function extensionForMime(mimeType) {
@@ -100,6 +127,7 @@ async function stopMediaCapture() {
     if (!capture) return { success: false, error: 'No capture running' };
     const { tabId, requests } = capture;
     capture = null;
+    updateBadge(tabId, '');
 
     // Group the response bodies per kind, keeping the arrival order
     // (init segment first, then media segments).
@@ -109,8 +137,8 @@ async function stopMediaCapture() {
             const body = await chrome.debugger.sendCommand({ tabId }, 'Network.getResponseBody', {
                 requestId: info.requestId,
             });
-            const kind = info.mimeType.startsWith('audio/') ? 'audio' : 'video';
-            if (!groups.has(kind)) groups.set(kind, { mimeType: info.mimeType, chunks: [] });
+            const kind = mediaKind(info);
+            if (!groups.has(kind)) groups.set(kind, { mimeType: groupMimeType(info), chunks: [] });
             groups.get(kind).chunks.push(body.base64Encoded ? { base64: body.body } : { text: body.body });
         } catch (error) {
             console.warn('Could not read media segment:', info.url, error);

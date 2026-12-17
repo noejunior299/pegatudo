@@ -80,8 +80,21 @@ test.describe('Vimeo', () => {
 
     await streamButton.click();
     await expect(streamButton).toHaveText('Stop Stream Capture', { timeout: 15_000 });
+
+    const vimeoTabId = await serviceWorker.evaluate(async () =>
+      (await chrome.tabs.query({ url: 'https://vimeo.com/*' }))[0]?.id);
+    // The action badge counts the captured segments while capturing.
+    await expect.poll(
+      () => serviceWorker.evaluate(async (tabId) => chrome.action.getBadgeText({ tabId }), vimeoTabId),
+      { timeout: 15_000 }
+    ).toMatch(/^[1-9]\d*$/);
+
     await page.waitForTimeout(6000); // let the player fetch a few segments
     await streamButton.click();
+    await expect.poll(
+      () => serviceWorker.evaluate(async (tabId) => chrome.action.getBadgeText({ tabId }), vimeoTabId),
+      { timeout: 15_000 }
+    ).toBe('');
 
     // The assembled file is downloaded via chrome.downloads (not a page download).
     await expect.poll(

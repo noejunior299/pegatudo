@@ -8,7 +8,7 @@
 
   <script>
     // A "video" request the interceptor is supposed to see (fetch from the page itself).
-    window.fetchHttpVideo = () => fetch('/sample.webm');
+    window.fetchHttpVideo = () => fetch('/sample.webm').then((response) => response.arrayBuffer());
   </script>
 </body>
 </html>
