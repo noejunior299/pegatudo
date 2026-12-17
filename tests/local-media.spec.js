@@ -49,6 +49,21 @@ test.describe('media detection on the local page', () => {
     expect(errors).toEqual([]);
   });
 
+  test('failed download shows feedback on the button instead of an alert', async ({ page }) => {
+    await page.goto(BLOB_PAGE);
+    // Revoke the blob URL: both fetch and the XHR fallback will fail.
+    await page.evaluate(async () => {
+      const url = await window.makeBlobVideo();
+      URL.revokeObjectURL(url);
+    });
+
+    const button = page.locator('.grab-everything-container .grab-everything-button').first();
+    await expect(button).toHaveText('Download');
+    await button.click();
+    await expect(button).toHaveText('Failed');
+    await expect(button).toHaveText('Download', { timeout: 10_000 }); // resets after 3s
+  });
+
   test('MediaStream (srcObject) video gets the record buttons only', async ({ page }) => {
     await page.goto(LIVE_PAGE);
     await page.evaluate(() => window.startLiveStream());
