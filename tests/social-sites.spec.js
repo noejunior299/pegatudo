@@ -26,7 +26,7 @@ test.describe('TikTok', () => {
     const errors = collectExtensionErrors(page);
     await page.goto('https://www.tiktok.com/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('video').first()).toBeAttached({ timeout: 45_000 });
-    const container = page.locator('.grab-everything-container').first();
+    const container = page.locator('.grab-everything-container[data-media-url^="blob:"]').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
 
