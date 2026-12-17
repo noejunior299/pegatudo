@@ -60,6 +60,7 @@ npm test        # em ambiente sem display: xvfb-run -a npm test
 ```
 
 - Testes locais: fixtures servidas em `http://localhost:8907` (vídeo `blob:`, imagem `data:`, mídia dinâmica, download, toggle).
+- Sites públicos: YouTube e Vimeo (o Vimeo também valida o download do vídeo `blob:`).
 - X (x.com) logado: defina `X_COOKIES_JSON` com os cookies da sessão para rodar o teste do feed.
 - YouTube: em IPs de datacenter o player pode cair na verificação anti-bot; nesse caso o teste do botão é pulado.
 
