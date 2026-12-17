@@ -19,13 +19,17 @@ test.describe('YouTube', () => {
     const errors = collectExtensionErrors(page);
     await page.goto(VIDEO_URL, { waitUntil: 'domcontentloaded' });
     await dismissConsent(page);
-    await expect(page).toHaveTitle(/YouTube/);
+    await page.waitForTimeout(2000);
+
+    // This check is valid even on consent/anti-bot pages: it catches crashes
+    // of the injected content script.
+    expect(errors).toEqual([]);
 
     // Datacenter IPs may get consent walls or the anti-bot check: skip then.
     const playerLoaded = await page.locator('video').first()
       .waitFor({ state: 'attached', timeout: 30_000 }).then(() => true, () => false);
     test.skip(!playerLoaded, 'YouTube did not load the player in this environment');
-    expect(errors).toEqual([]);
+    await expect(page).toHaveTitle(/YouTube/);
   });
 
   test('the player video (blob:/MSE) gets the download button', async ({ page }) => {
