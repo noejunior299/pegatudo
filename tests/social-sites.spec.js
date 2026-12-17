@@ -37,3 +37,33 @@ test.describe('TikTok', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Bluesky', () => {
+  test('injecting the extension does not break the public home', async ({ page }) => {
+    const errors = collectExtensionErrors(page);
+    await page.goto('https://bsky.app/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page).toHaveTitle(/Bluesky/i);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Twitch', () => {
+  test('injecting the extension does not break the home', async ({ page }) => {
+    const errors = collectExtensionErrors(page);
+    await page.goto('https://www.twitch.tv/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page).toHaveTitle(/Twitch/i);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Dailymotion', () => {
+  test('injecting the extension does not break the home', async ({ page }) => {
+    const errors = collectExtensionErrors(page);
+    await page.goto('https://www.dailymotion.com/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page).toHaveTitle(/Dailymotion/i);
+    expect(errors).toEqual([]);
+  });
+});
