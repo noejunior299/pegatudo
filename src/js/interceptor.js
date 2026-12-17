@@ -1,4 +1,4 @@
-// Roda no mundo MAIN da página (ver manifest.json) para observar fetch/XHR reais.
+// Runs in the page's MAIN world (see manifest.json) to observe the real fetch/XHR.
 (() => {
     const originalFetch = window.fetch;
     window.fetch = async function (...args) {

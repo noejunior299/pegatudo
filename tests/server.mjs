@@ -1,4 +1,4 @@
-// Servidor estático mínimo para as fixtures dos testes.
+// Minimal static server for the test fixtures.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

@@ -1,43 +1,43 @@
-// Testes em sites públicos reais com vídeo no frame principal.
+// Tests on real public sites with video in the main frame.
 const { test, expect, collectExtensionErrors } = require('./helpers/extension');
 
-// Vídeo público do Vimeo ("The New Vimeo Player").
+// Public Vimeo video ("The New Vimeo Player").
 const VIMEO_URL = 'https://vimeo.com/76979871';
 
 test.describe('Vimeo', () => {
-  test('vídeo do player recebe os botões', async ({ page }, testInfo) => {
+  test('player video gets the buttons', async ({ page }, testInfo) => {
     const errors = collectExtensionErrors(page);
     await page.goto(VIMEO_URL, { waitUntil: 'domcontentloaded' });
 
-    // O player usa MediaSource: o src do <video> é blob:. O player recria o
-    // elemento, então resolvemos o vídeo na hora via evaluate em vez de segurar o locator.
+    // The player uses MediaSource: the <video> src is blob:. The player recreates
+    // the element, so we resolve the video on the fly via evaluate instead of holding the locator.
     await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
     await page.evaluate(() => document.querySelector('video')?.scrollIntoView({ block: 'center' }));
 
-    const container = page.locator('.pega-tudo-container').first();
+    const container = page.locator('.grab-everything-container').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
-    await expect(container.locator('.pega-tudo-button').first()).toHaveText('Baixar');
-    // Em <video> também deve existir o botão de gravação.
-    await expect(container.locator('.pega-tudo-button').nth(1)).toHaveText('Gravar Tela');
+    await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
+    // A <video> must also get the recording button.
+    await expect(container.locator('.grab-everything-button').nth(1)).toHaveText('Record Screen');
 
-    // Evidência visual do botão sobre o player.
+    // Visual evidence of the buttons over the player.
     await page.waitForTimeout(2000);
     const screenshot = await page.screenshot();
-    await testInfo.attach('vimeo-player-com-botao', { body: screenshot, contentType: 'image/png' });
-    await page.screenshot({ path: 'test-results/screenshots/vimeo-player-com-botao.png' });
+    await testInfo.attach('vimeo-player-with-button', { body: screenshot, contentType: 'image/png' });
+    await page.screenshot({ path: 'test-results/screenshots/vimeo-player-with-button.png' });
 
     expect(errors).toEqual([]);
   });
 
-  // #14: o blob: do player MSE não é um Blob - fetch() falha ("Download failed").
-  test.fixme('baixar o vídeo do player dispara um download', async ({ page }) => {
+  // #14: the MSE player blob: is not a Blob - fetch() fails ("Download failed").
+  test.fixme('downloading the player video triggers a download', async ({ page }) => {
     await page.goto(VIMEO_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
 
-    const container = page.locator('.pega-tudo-container').first();
+    const container = page.locator('.grab-everything-container').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
-    await container.locator('.pega-tudo-button').first().dispatchEvent('click');
+    await container.locator('.grab-everything-button').first().dispatchEvent('click');
     await downloadPromise;
   });
 });

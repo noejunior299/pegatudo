@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PegaTudo",
+  "name": "GrabEverything",
   "version": "2.2",
-  "description": "Baixe vídeos, imagens e outros arquivos de qualquer site.",
+  "description": "Download videos, images and other files from any website.",
   "permissions": [
     "downloads",
     "activeTab",

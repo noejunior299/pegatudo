@@ -8,7 +8,7 @@ chrome.storage.sync.get(['extensionEnabled', 'debugMode'], (result) => {
   const debugModeToggle = document.getElementById('debugModeToggle');
   
   extensionToggle.checked = isEnabled;
-  extensionStatus.textContent = isEnabled ? 'Ativado' : 'Desativado';
+  extensionStatus.textContent = isEnabled ? 'Enabled' : 'Disabled';
   debugModeToggle.checked = debugMode;
 });
 
@@ -18,7 +18,7 @@ document.getElementById('extensionToggle').addEventListener('change', (e) => {
   const status = document.getElementById('toggleStatus');
   
   chrome.storage.sync.set({ extensionEnabled: isEnabled });
-  status.textContent = isEnabled ? 'Ativado' : 'Desativado';
+  status.textContent = isEnabled ? 'Enabled' : 'Disabled';
   
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0]) {

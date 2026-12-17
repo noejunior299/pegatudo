@@ -1,11 +1,11 @@
-// Fixtures compartilhadas: sobe o Chromium com a extensão carregada.
+// Shared fixtures: launch Chromium with the extension loaded.
 const path = require('path');
 const { test: base, chromium, expect } = require('@playwright/test');
 
 const extensionPath = path.resolve(__dirname, '..', '..');
 
 const test = base.extend({
-  // Persistent context é obrigatório para extensões no Chromium.
+  // A persistent context is required for extensions in Chromium.
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
       headless: false,
@@ -40,7 +40,7 @@ const test = base.extend({
   },
 });
 
-// Junta erros de console/página que vieram da extensão.
+// Collects console/page errors that came from the extension.
 function collectExtensionErrors(page) {
   const errors = [];
   page.on('console', (msg) => {
