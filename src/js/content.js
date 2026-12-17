@@ -181,30 +181,73 @@ function createButtonContainer(element, { hoverOnly = false } = {}) {
 
     const style = document.createElement('style');
     style.textContent = `
+        :host { all: initial; }
+        .toolbar {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            pointer-events: none;
+        }
         .grab-everything-button {
             all: unset;
-            background-color: #007bff;
-            color: white;
-            padding: 8px 12px;
-            border-radius: 5px;
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            letter-spacing: 0.01em;
+            color: #fff;
+            background: rgba(15, 18, 24, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
             cursor: pointer;
-            font-family: sans-serif;
-            font-size: 14px;
-            margin-left: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-            transition: background-color 0.3s;
+            transition: background 0.15s ease, transform 0.15s ease;
         }
         .grab-everything-button:hover {
-            background-color: #0056b3;
+            background: rgba(15, 18, 24, 0.92);
+            transform: translateY(-1px);
         }
-        .grab-everything-button.recording {
-            background-color: #dc3545;
+        .grab-everything-button:focus-visible {
+            outline: 2px solid #8fb0ff;
+            outline-offset: 2px;
         }
+        .grab-everything-button.primary {
+            background: #2b59ff;
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+        .grab-everything-button.primary:hover {
+            background: #1e46d6;
+        }
+        .grab-everything-button.recording,
         .grab-everything-button.failed {
-            background-color: #dc3545;
+            background: #d92d20;
+        }
+        .grab-everything-button.recording::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #fff;
+            animation: grab-everything-pulse 1s ease-in-out infinite;
+        }
+        @keyframes grab-everything-pulse {
+            50% { opacity: 0.35; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .grab-everything-button { transition: none; }
+            .grab-everything-button.recording::before { animation: none; }
         }
     `;
     shadowRoot.appendChild(style);
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'toolbar';
+    shadowRoot.appendChild(toolbar);
 
     // Appended to the root element with position: fixed so player overlays
     // and sticky headers cannot cover it (#13).
@@ -212,7 +255,7 @@ function createButtonContainer(element, { hoverOnly = false } = {}) {
     placedButtons.set(element, container);
     positionContainer(element, container);
 
-    return shadowRoot;
+    return toolbar;
 }
 
 async function handleDownload(url, button) {
@@ -316,20 +359,20 @@ async function startRecording(stream, button) {
 function addButtons(element) {
     if (processedElements.has(element) || !extensionEnabled) return;
 
-    const shadowRoot = createButtonContainer(element);
-    if (!shadowRoot) return;
+    const toolbar = createButtonContainer(element);
+    if (!toolbar) return;
 
     const url = mediaUrlOf(element);
     if (url) {
         const downloadButton = document.createElement('button');
         downloadButton.textContent = 'Download';
-        downloadButton.className = 'grab-everything-button';
+        downloadButton.className = 'grab-everything-button primary';
         downloadButton.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
             handleDownload(url, downloadButton);
         };
-        shadowRoot.appendChild(downloadButton);
+        toolbar.appendChild(downloadButton);
     }
 
     if (element.tagName === 'VIDEO') {
@@ -342,7 +385,7 @@ function addButtons(element) {
             const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
             startRecording(stream, recordButton);
         };
-        shadowRoot.appendChild(recordButton);
+        toolbar.appendChild(recordButton);
 
         const captureButton = document.createElement('button');
         captureButton.textContent = 'Record Video';
@@ -352,7 +395,7 @@ function addButtons(element) {
             e.stopPropagation();
             toggleVideoCapture(element, captureButton);
         };
-        shadowRoot.appendChild(captureButton);
+        toolbar.appendChild(captureButton);
 
         const streamButton = document.createElement('button');
         streamButton.textContent = 'Capture Stream';
@@ -362,7 +405,7 @@ function addButtons(element) {
             e.stopPropagation();
             toggleStreamCapture(streamButton);
         };
-        shadowRoot.appendChild(streamButton);
+        toolbar.appendChild(streamButton);
     }
 
     processedElements.add(element);
@@ -450,8 +493,8 @@ function wireHoverOnlyMedia(el) {
 
     const show = () => {
         if (!processedElements.has(el)) {
-            const shadowRoot = createButtonContainer(el, { hoverOnly: true });
-            if (!shadowRoot) return;
+            const toolbar = createButtonContainer(el, { hoverOnly: true });
+            if (!toolbar) return;
             const button = document.createElement('button');
             button.textContent = 'Download';
             button.className = 'grab-everything-button';
@@ -460,7 +503,7 @@ function wireHoverOnlyMedia(el) {
                 e.stopPropagation();
                 handleDownload(mediaUrlOf(el), button);
             };
-            shadowRoot.appendChild(button);
+            toolbar.appendChild(button);
             processedElements.add(el);
         }
         placedButtons.get(el)?.classList.add('visible');

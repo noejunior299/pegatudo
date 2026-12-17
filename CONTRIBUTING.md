@@ -8,7 +8,7 @@ We love contributions! If you have ideas, bug fixes or new features to add, foll
 2.  **Clone the forked repository:**
     Clone your fork to your local machine:
     ```bash
-    git clone https://github.com/noejunior299/pegatudo.git
+    git clone https://github.com/noejunior299/grab-everything.git
     ```
 
 3.  **Create a new branch:**
