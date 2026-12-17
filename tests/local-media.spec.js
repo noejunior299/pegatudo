@@ -299,6 +299,24 @@ test.describe('popup media list', () => {
       { timeout: 30_000 }
     ).toContain('video/webm');
   });
+
+  test('popup reflects a capture already running for the tab', async ({ context, page, extensionId, serviceWorker }) => {
+    await page.goto(HTTP_PAGE);
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+    const tabId = await serviceWorker.evaluate(async () =>
+      (await chrome.tabs.query({ url: 'http://localhost:8907/http-video.html' }))[0].id);
+    await serviceWorker.evaluate(async (id) => startMediaCapture(id), tabId);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await activateTab(serviceWorker, HTTP_PAGE);
+    await popup.reload();
+
+    const captureToggle = popup.locator('#captureToggle');
+    await expect(captureToggle).toHaveText('Stop Stream Capture');
+    await captureToggle.click();
+    await expect(captureToggle).toHaveText('Capture Stream');
+  });
 });
 
 test.describe('https media', () => {
