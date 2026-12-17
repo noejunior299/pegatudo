@@ -69,6 +69,8 @@ grab-everything/
 - **`offscreen.js`** - offscreen document that assembles captured segments into Blob URLs (service workers cannot call `URL.createObjectURL`).
 - **`popup.js`** - popup toggles and the media list of the active tab.
 
+Captured audio and video are saved as paired files with the same base name (`capture_<ts>_video.mp4` + `capture_<ts>_audio.m4a`); mux them with `ffmpeg -i video.mp4 -i audio.m4a -c copy out.mp4`.
+
 To build a distributable zip: `npm run package` (writes `dist/grab-everything-<version>.zip`).
 
 ## 📸 Screenshots
