@@ -82,6 +82,10 @@ test.describe('media detection on the local page', () => {
       video.muted = true;
       await video.play().catch(() => {});
     });
+    // Only start capturing once frames are actually being produced.
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById('blob-video').currentTime), { timeout: 10_000 })
+      .toBeGreaterThan(0);
 
     const container = page.locator('.grab-everything-container');
     await expect(container).toHaveCount(1);
@@ -91,7 +95,7 @@ test.describe('media detection on the local page', () => {
     const downloadPromise = page.waitForEvent('download', { timeout: 30_000 });
     await captureButton.click(); // start capture
     await expect(captureButton).toHaveText('Stop Capture');
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2000);
     await captureButton.click(); // stop capture -> download
 
     const download = await downloadPromise;
@@ -111,6 +115,42 @@ test.describe('media detection on the local page', () => {
     await page.evaluate(() => window.insertDynamicMedia());
     await page.waitForTimeout(500);
     await expect(page.locator('.grab-everything-container')).toHaveCount(0);
+  });
+});
+
+test.describe('popup media list', () => {
+  test('content script answers getMedia with the detected media', async ({ page, serviceWorker }) => {
+    await page.goto(BLOB_PAGE);
+    await page.evaluate(() => window.makeBlobVideo());
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    const response = await serviceWorker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: 'http://localhost:8907/blob-video.html' });
+      return chrome.tabs.sendMessage(tab.id, { action: 'getMedia' });
+    });
+    expect(response.media).toHaveLength(1);
+    expect(response.media[0].url).toMatch(/^blob:/);
+    expect(response.media[0].kind).toBe('video');
+  });
+
+  test('popup lists the active tab media and downloads it', async ({ context, page, extensionId }) => {
+    await page.goto(BLOB_PAGE);
+    await page.evaluate(() => window.makeBlobVideo());
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    // The popup must see the media page as the active tab.
+    await page.bringToFront();
+    await popup.reload();
+
+    const item = popup.locator('#mediaList li').first();
+    await expect(item).toContainText('video: blob:');
+
+    const downloadPromise = page.waitForEvent('download');
+    await item.locator('button').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^blob_\d+\.webm$/);
   });
 });
 

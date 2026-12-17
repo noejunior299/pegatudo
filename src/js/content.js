@@ -18,7 +18,7 @@ chrome.storage.sync.get(['extensionEnabled', 'debugMode'], (result) => {
     }
 });
 
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'toggleExtension') {
         extensionEnabled = message.enabled;
         if (extensionEnabled) {
@@ -30,9 +30,26 @@ chrome.runtime.onMessage.addListener((message) => {
     if (message.action === 'toggleDebugMode') {
         debugMode = message.enabled;
     }
+    if (message.action === 'getMedia') {
+        sendResponse({ media: [...detectedMedia.values()] });
+    }
+    if (message.action === 'downloadMedia') {
+        handleDownload(message.url);
+    }
 });
 
 const discoveredMedia = new Set();
+const detectedMedia = new Map(); // normalized url -> { url, kind }
+
+function registerMedia(url, kind) {
+    const normalized = normalizeUrl(url);
+    if (!normalized || detectedMedia.has(normalized)) return;
+    detectedMedia.set(normalized, { url: normalized, kind });
+}
+
+function kindOf(el) {
+    return { VIDEO: 'video', AUDIO: 'audio', IMG: 'image', A: 'link' }[el.tagName] || 'media';
+}
 
 function normalizeUrl(url) {
     try {
@@ -66,6 +83,7 @@ window.addEventListener('mediaDiscovered', (event) => {
     const discovered = normalizeUrl(event.detail.url);
     if (!discovered) return;
     discoveredMedia.add(discovered);
+    registerMedia(event.detail.url, 'network');
     run();
 });
 
@@ -104,6 +122,7 @@ const placedButtons = new Map(); // media element -> button container
 function removeAllUI() {
     placedButtons.forEach((container) => container.remove());
     placedButtons.clear();
+    detectedMedia.clear();
 }
 
 function positionContainer(element, container) {
@@ -398,6 +417,7 @@ function run() {
         if (!url) return;
         if (shouldAddButtons(el, url)) {
             addButtons(el);
+            registerMedia(url, kindOf(el));
         } else if (el.tagName === 'IMG' && /^https?:/i.test(url)) {
             wireHoverOnlyMedia(el);
         }
