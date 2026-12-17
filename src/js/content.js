@@ -97,15 +97,51 @@ function initialize() {
     observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
 }
 
+const placedButtons = new Map(); // media element -> button container
+
 function removeAllUI() {
-    document.querySelectorAll('.grab-everything-container').forEach(el => el.remove());
+    placedButtons.forEach((container) => container.remove());
+    placedButtons.clear();
 }
 
+function positionContainer(element, container) {
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = '';
+    container.style.top = `${Math.max(4, rect.top) + 8}px`;
+    container.style.right = `${Math.max(4, window.innerWidth - rect.right) + 8}px`;
+}
+
+let positionUpdateScheduled = false;
+
+function schedulePositionUpdate() {
+    if (positionUpdateScheduled) return;
+    positionUpdateScheduled = true;
+    requestAnimationFrame(() => {
+        positionUpdateScheduled = false;
+        for (const [element, container] of placedButtons) {
+            if (!element.isConnected) {
+                container.remove();
+                placedButtons.delete(element);
+                continue;
+            }
+            positionContainer(element, container);
+        }
+    });
+}
+
+window.addEventListener('scroll', schedulePositionUpdate, { passive: true, capture: true });
+window.addEventListener('resize', schedulePositionUpdate);
+
 function createButtonContainer(element) {
-    if (!element.parentElement) return null;
+    if (!element.isConnected) return null;
 
     const container = document.createElement('div');
     container.className = 'grab-everything-container';
+    container.dataset.mediaUrl = mediaUrlOf(element) || '';
 
     const shadowRoot = container.attachShadow({ mode: 'open' });
 
@@ -133,8 +169,11 @@ function createButtonContainer(element) {
     `;
     shadowRoot.appendChild(style);
 
-    element.parentElement.style.position = 'relative';
-    element.parentElement.appendChild(container);
+    // Appended to the root element with position: fixed so player overlays
+    // and sticky headers cannot cover it (#13).
+    document.documentElement.appendChild(container);
+    placedButtons.set(element, container);
+    positionContainer(element, container);
 
     return shadowRoot;
 }
@@ -248,9 +287,69 @@ function addButtons(element) {
             startRecording(stream, recordButton);
         };
         shadowRoot.appendChild(recordButton);
+
+        const captureButton = document.createElement('button');
+        captureButton.textContent = 'Record Video';
+        captureButton.className = 'grab-everything-button';
+        captureButton.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleVideoCapture(element, captureButton);
+        };
+        shadowRoot.appendChild(captureButton);
     }
 
     processedElements.add(element);
+}
+
+let captureRecorder = null;
+let captureChunks = [];
+
+// For MSE/streaming players (YouTube, Vimeo, Facebook...) the blob: URL is a
+// MediaSource, not a Blob, so it cannot be fetched. Capturing the playing
+// element's stream and recording it produces a downloadable file instead (#14).
+function toggleVideoCapture(video, button) {
+    if (captureRecorder && captureRecorder.state === 'recording') {
+        captureRecorder.stop();
+        return;
+    }
+
+    if (typeof video.captureStream !== 'function') {
+        alert('This video cannot be captured by the browser.');
+        return;
+    }
+
+    let stream;
+    try {
+        stream = video.captureStream();
+    } catch (error) {
+        log('captureStream failed:', error);
+        alert('This video cannot be captured by the browser.');
+        return;
+    }
+
+    captureChunks = [];
+    captureRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    captureRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) captureChunks.push(event.data);
+    };
+    captureRecorder.onstop = () => {
+        const blob = new Blob(captureChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `capture_${Date.now()}.webm`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        button.textContent = 'Record Video';
+        button.classList.remove('recording');
+        captureRecorder = null;
+    };
+
+    captureRecorder.start();
+    button.textContent = 'Stop Capture';
+    button.classList.add('recording');
 }
 
 function run() {
@@ -259,6 +358,7 @@ function run() {
     document.querySelectorAll('video, img, audio, a').forEach((el) => {
         if (shouldAddButtons(el, mediaUrlOf(el))) addButtons(el);
     });
+    schedulePositionUpdate();
 }
 
 function filenameForUrl(url) {

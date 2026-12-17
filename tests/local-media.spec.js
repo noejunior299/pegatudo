@@ -28,8 +28,9 @@ test.describe('media detection on the local page', () => {
     const container = page.locator('.grab-everything-container');
     await expect(container).toHaveCount(1);
     await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
-    // A <video> must also get the recording button.
+    // A <video> must also get the recording buttons.
     await expect(container.locator('.grab-everything-button').nth(1)).toHaveText('Record Screen');
+    await expect(container.locator('.grab-everything-button').nth(2)).toHaveText('Record Video');
     expect(errors).toEqual([]);
   });
 
@@ -43,7 +44,8 @@ test.describe('media detection on the local page', () => {
   test('detects dynamically inserted media', async ({ page }) => {
     await page.goto(DATA_PAGE);
     await page.evaluate(() => window.insertDynamicMedia());
-    await expect(page.locator('#dynamic-slot .grab-everything-container')).toHaveCount(1);
+    // data: image from the page + the dynamically inserted one.
+    await expect(page.locator('.grab-everything-container')).toHaveCount(2);
   });
 
   test('downloading a data: image triggers a download', async ({ page }) => {
@@ -71,6 +73,30 @@ test.describe('media detection on the local page', () => {
     expect(download.suggestedFilename()).toMatch(/^blob_\d+\.webm$/);
   });
 
+  test('recording a playing video captures a downloadable webm', async ({ page }) => {
+    await page.goto(BLOB_PAGE);
+    await page.evaluate(async () => {
+      await window.makeBlobVideo();
+      const video = document.getElementById('blob-video');
+      video.muted = true;
+      await video.play().catch(() => {});
+    });
+
+    const container = page.locator('.grab-everything-container');
+    await expect(container).toHaveCount(1);
+    const captureButton = container.locator('.grab-everything-button').nth(2);
+    await expect(captureButton).toHaveText('Record Video');
+
+    const downloadPromise = page.waitForEvent('download', { timeout: 30_000 });
+    await captureButton.click(); // start capture
+    await expect(captureButton).toHaveText('Stop Capture');
+    await page.waitForTimeout(1500);
+    await captureButton.click(); // stop capture -> download
+
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^capture_\d+\.webm$/);
+  });
+
   test('disabling the extension removes the UI and blocks new buttons', async ({ page, serviceWorker }) => {
     await page.goto(DATA_PAGE);
     await expect(page.locator('.grab-everything-container').first()).toBeVisible();
@@ -83,7 +109,7 @@ test.describe('media detection on the local page', () => {
 
     await page.evaluate(() => window.insertDynamicMedia());
     await page.waitForTimeout(500);
-    await expect(page.locator('#dynamic-slot .grab-everything-container')).toHaveCount(0);
+    await expect(page.locator('.grab-everything-container')).toHaveCount(0);
   });
 });
 
@@ -117,6 +143,6 @@ test.describe('https media', () => {
     await page.goto(HTTP_PAGE);
     await page.evaluate(() => window.fetchImage());
     await page.evaluate(() => window.insertLateImage());
-    await expect(page.locator('#late-img + .grab-everything-container')).toHaveCount(1);
+    await expect(page.locator('.grab-everything-container[data-media-url$="/sample.png"]')).toHaveCount(1);
   });
 });

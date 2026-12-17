@@ -8,7 +8,7 @@ test.describe('W3Schools', () => {
   test('https video gets the Download button', async ({ page }) => {
     await page.goto('https://www.w3schools.com/html/html5_video.asp', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('video').first()).toBeAttached({ timeout: 30_000 });
-    const container = page.locator('.grab-everything-container').first();
+    const container = page.locator('.grab-everything-container[data-media-url$=".mp4"]').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
   });
@@ -24,11 +24,23 @@ test.describe('Vimeo', () => {
     await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
     await page.evaluate(() => document.querySelector('video')?.scrollIntoView({ block: 'center' }));
 
-    const container = page.locator(':has(> video) > .grab-everything-container').first();
+    const container = page.locator('.grab-everything-container[data-media-url^="blob:"]').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     await expect(container.locator('.grab-everything-button').first()).toHaveText('Download');
     // A <video> must also get the recording button.
     await expect(container.locator('.grab-everything-button').nth(1)).toHaveText('Record Screen');
+    await expect(container.locator('.grab-everything-button').nth(2)).toHaveText('Record Video');
+
+    // #13: the buttons must be the topmost element at their position (not
+    // covered by the player overlay or the sticky header).
+    const clickable = await page.evaluate(() => {
+      const el = document.querySelector('.grab-everything-container[data-media-url^="blob:"]');
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return hit === el;
+    });
+    expect(clickable).toBe(true);
 
     // Visual evidence of the buttons over the player.
     await page.waitForTimeout(2000);
@@ -44,7 +56,7 @@ test.describe('Vimeo', () => {
     await page.goto(VIMEO_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!document.querySelector('video'), null, { timeout: 45_000 });
 
-    const container = page.locator(':has(> video) > .grab-everything-container').first();
+    const container = page.locator('.grab-everything-container[data-media-url^="blob:"]').first();
     await expect(container).toBeAttached({ timeout: 30_000 });
     const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
     await container.locator('.grab-everything-button').first().dispatchEvent('click');
