@@ -293,9 +293,11 @@ test.describe('popup media list', () => {
     await expect(captureToggle).toHaveText('Stop Stream Capture', { timeout: 15_000 });
 
     await page.evaluate(() => window.fetchHttpVideo());
-    await page.waitForTimeout(500);
+    // Live segment counter next to the button.
+    await expect(popup.locator('#captureMeta')).toContainText(/[1-9]\d* segments? captured/, { timeout: 15_000 });
     await captureToggle.click();
     await expect(captureToggle).toHaveText('Capture Stream');
+    await expect(popup.locator('#captureMeta')).toBeHidden();
 
     await expect.poll(
       () => serviceWorker.evaluate(async () =>
