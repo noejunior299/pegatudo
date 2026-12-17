@@ -5,41 +5,45 @@
   <link rel="stylesheet" href="src/css/popup.css">
 </head>
 <body>
-  <div class="container">
-    <img src="icons/icon128.png" alt="GrabEverything Logo" class="logo">
-    <h1>GrabEverything</h1>
-    <p>Hover over videos or images on any site to see the download button.</p>
-    
-    <div class="toggle-section">
-      <label class="toggle-switch">
-        <input type="checkbox" id="extensionToggle" checked>
-        <span class="slider"></span>
-      </label>
-      <span id="toggleStatus">Enabled</span>
-    </div>
+  <main class="shell">
+    <header class="masthead">
+      <img src="icons/icon128.png" alt="" class="logo">
+      <h1>GrabEverything</h1>
+    </header>
 
-    <div class="control-panel">
-        <h2>Control Panel</h2>
-        <div class="toggle-section">
-            <label class="toggle-switch">
-                <input type="checkbox" id="debugModeToggle">
-                <span class="slider"></span>
-            </label>
-            <span>Debug Mode</span>
+    <section class="panel">
+      <div class="row">
+        <label class="toggle-switch">
+          <input type="checkbox" id="extensionToggle" checked>
+          <span class="slider"></span>
+        </label>
+        <div class="row-copy">
+          <span class="row-title">Active on this page</span>
+          <span id="toggleStatus" class="row-meta">Enabled</span>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <div class="control-panel">
-        <div class="panel-header">
-            <h2>Media on this page</h2>
-            <button id="downloadAll" disabled>Download All</button>
-        </div>
-        <ul id="mediaList" class="media-list"></ul>
-        <button id="captureToggle">Capture Stream</button>
-    </div>
-    
-    <button id="openDownloads">View Downloads</button>
-  </div>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Media</h2>
+        <button id="downloadAll" class="ghost-button" disabled>Download All</button>
+      </div>
+      <ul id="mediaList" class="media-list"></ul>
+      <button id="captureToggle" class="wide-button">Capture Stream</button>
+    </section>
+
+    <footer class="footer">
+      <div class="row">
+        <label class="toggle-switch">
+          <input type="checkbox" id="debugModeToggle">
+          <span class="slider"></span>
+        </label>
+        <span class="row-title">Debug Mode</span>
+      </div>
+      <button id="openDownloads" class="link-button">View Downloads</button>
+    </footer>
+  </main>
   <script src="src/js/popup.js"></script>
 </body>
 </html>
