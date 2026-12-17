@@ -1,5 +1,5 @@
 chrome.runtime.onInstalled.addListener(() => {
-    console.log("PegaTudo instalado.");
+    console.log("GrabEverything installed.");
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

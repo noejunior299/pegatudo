@@ -6,7 +6,7 @@ let debugMode = false;
 
 function log(...args) {
     if (debugMode) {
-        console.log('PegaTudo:', ...args);
+        console.log('GrabEverything:', ...args);
     }
 }
 
@@ -40,7 +40,7 @@ window.addEventListener('mediaDiscovered', (event) => {
     } catch {
         return;
     }
-    // Liga a URL descoberta ao elemento de mídia correspondente.
+    // Links the discovered URL to the matching media element.
     document.querySelectorAll('video, img, audio, a').forEach((el) => {
         const url = el.src || el.href;
         if (!url) return;
@@ -56,27 +56,27 @@ function initialize() {
     log('Initializing');
     run();
     if (observer) return;
-    // Em document_start o <body> ainda pode não existir (ex.: YouTube).
+    // At document_start the <body> may not exist yet (e.g. YouTube).
     const target = document.body || document.documentElement;
     observer = new MutationObserver(run);
     observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
 }
 
 function removeAllUI() {
-    document.querySelectorAll('.pega-tudo-container').forEach(el => el.remove());
+    document.querySelectorAll('.grab-everything-container').forEach(el => el.remove());
 }
 
 function createButtonContainer(element) {
     if (!element.parentElement) return null;
 
     const container = document.createElement('div');
-    container.className = 'pega-tudo-container';
+    container.className = 'grab-everything-container';
 
     const shadowRoot = container.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
     style.textContent = `
-        .pega-tudo-button {
+        .grab-everything-button {
             all: unset;
             background-color: #007bff;
             color: white;
@@ -89,10 +89,10 @@ function createButtonContainer(element) {
             box-shadow: 0 2px 5px rgba(0,0,0,0.2);
             transition: background-color 0.3s;
         }
-        .pega-tudo-button:hover {
+        .grab-everything-button:hover {
             background-color: #0056b3;
         }
-        .pega-tudo-button.recording {
+        .grab-everything-button.recording {
             background-color: #dc3545;
         }
     `;
@@ -176,13 +176,13 @@ async function startRecording(stream, button) {
         a.click();
         URL.revokeObjectURL(url);
 
-        button.textContent = 'Gravar Tela';
+        button.textContent = 'Record Screen';
         button.classList.remove('recording');
         mediaRecorder = null;
     };
 
     mediaRecorder.start();
-    button.textContent = 'Parar Gravação';
+    button.textContent = 'Stop Recording';
     button.classList.add('recording');
 }
 
@@ -193,8 +193,8 @@ function addButtons(element) {
     if (!shadowRoot) return;
 
     const downloadButton = document.createElement('button');
-    downloadButton.textContent = 'Baixar';
-    downloadButton.className = 'pega-tudo-button';
+    downloadButton.textContent = 'Download';
+    downloadButton.className = 'grab-everything-button';
     downloadButton.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -204,8 +204,8 @@ function addButtons(element) {
 
     if (element.tagName === 'VIDEO') {
         const recordButton = document.createElement('button');
-        recordButton.textContent = 'Gravar Tela';
-        recordButton.className = 'pega-tudo-button';
+        recordButton.textContent = 'Record Screen';
+        recordButton.className = 'grab-everything-button';
         recordButton.onclick = async (e) => {
             e.preventDefault();
             e.stopPropagation();

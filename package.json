@@ -2,7 +2,7 @@
   "name": "pegatudo",
   "version": "2.2.0",
   "private": true,
-  "description": "Extensão Chrome PegaTudo - testes e2e com Playwright",
+  "description": "Chrome extension GrabEverything - Playwright e2e tests",
   "scripts": {
     "test": "playwright test",
     "test:local": "playwright test tests/local-media.spec.js",

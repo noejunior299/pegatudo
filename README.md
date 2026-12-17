@@ -1,34 +1,34 @@
-# PegaTudo
+# GrabEverything
 
-O PegaTudo é uma extensão para Chrome que transforma a maneira como você baixa conteúdo da web. Cansado de não conseguir baixar aquele vídeo ou imagem? Com o PegaTudo, você pode baixar praticamente qualquer mídia, de qualquer site.
+GrabEverything is a Chrome extension that changes the way you download content from the web. Tired of not being able to download that video or image? With GrabEverything you can download nearly any media from any website.
 
-## ✨ Funcionalidades
+## ✨ Features
 
-*   **Downloads Universais:** Baixe vídeos, imagens, áudios e outros arquivos de qualquer site.
-*   **Suporte a Vários Formatos:** Suporte completo para `Blob`, `File`, `ArrayBuffer`, `Data URLs`, `MediaStream` e `Object URLs`.
-*   **Gravação de Tela:** Grave a tela, a câmera ou o áudio diretamente do navegador.
-*   **Downloads Progressivos:** Acompanhe o progresso de downloads grandes.
-*   **Detecção Inteligente:** Detecta mídias inseridas dinamicamente na página.
-*   **Interface Isolada:** A interface do usuário não entra em conflito com o estilo da página.
-*   **Modo de Depuração:** Ative o modo de depuração para ver logs detalhados no console.
+*   **Universal downloads:** download videos, images, audio and other files from any website.
+*   **Format support:** `Blob`, `File`, `ArrayBuffer`, `Data URLs`, `MediaStream` and `Object URLs`.
+*   **Screen recording:** record the screen, camera or audio straight from the browser.
+*   **Progressive downloads:** follow the progress of large downloads.
+*   **Smart detection:** detects media inserted dynamically into the page.
+*   **Isolated UI:** the interface does not conflict with the page's own styles.
+*   **Debug mode:** enable it to see detailed logs in the console.
 
-## 🛠️ Como Usar
+## 🛠️ How to Use
 
-1.  **Instale a Extensão:**
-    *   Clone ou baixe este repositório.
-    *   Abra o Google Chrome e navegue até `chrome://extensions`.
-    *   Ative o "Modo de Programador".
-    *   Clique em "Carregar sem compactação" e selecione o diretório do projeto.
+1.  **Install the extension:**
+    *   Clone or download this repository.
+    *   Open Google Chrome and go to `chrome://extensions`.
+    *   Enable "Developer mode".
+    *   Click "Load unpacked" and select the project directory.
 
-2.  **Baixando Mídias:**
-    *   Passe o mouse sobre qualquer vídeo, imagem ou áudio.
-    *   Clique no botão **"Baixar"**.
+2.  **Downloading media:**
+    *   Hover over any video, image or audio element.
+    *   Click the **"Download"** button.
 
-3.  **Gravando a Tela:**
-    *   Passe o mouse sobre um vídeo.
-    *   Clique no botão **"Gravar Tela"**.
+3.  **Recording the screen:**
+    *   Hover over a video.
+    *   Click the **"Record Screen"** button.
 
-## 📂 Estrutura do Projeto
+## 📂 Project Structure
 
 ```
 pegatudo/
@@ -40,34 +40,39 @@ pegatudo/
 │   │   ├── popup.js
 │   │   └── utils.js
 │   └── css/
+│       ├── content.css
 │       └── popup.css
 ├── icons/
+├── tests/            # Playwright e2e suite
+├── docs/screenshots/
 ├── popup.html
 ├── manifest.json
+├── playwright.config.js
+├── package.json
 ├── README.md
 ├── LICENSE
 └── CONTRIBUTING.md
 ```
 
-## 🧪 Testes
+## 🧪 Tests
 
-Testes e2e com [Playwright](https://playwright.dev) carregando a extensão no Chromium:
+End-to-end tests with [Playwright](https://playwright.dev) loading the extension into Chromium:
 
 ```bash
 npm install
 npx playwright install chromium
-npm test        # em ambiente sem display: xvfb-run -a npm test
+npm test        # on a machine without a display: xvfb-run -a npm test
 ```
 
-- Testes locais: fixtures servidas em `http://localhost:8907` (vídeo `blob:`, imagem `data:`, mídia dinâmica, download, toggle).
-- Sites públicos: YouTube e Vimeo (o Vimeo também valida o download do vídeo `blob:`).
-- X (x.com) logado: defina `X_COOKIES_JSON` com os cookies da sessão para rodar o teste do feed.
-- YouTube: em IPs de datacenter o player pode cair na verificação anti-bot; nesse caso o teste do botão é pulado.
+- Local tests: fixtures served at `http://localhost:8907` (blob video, data image, dynamic media, downloads, toggle).
+- Public sites: YouTube and Vimeo (Vimeo also validates the blob video download).
+- X (x.com) signed in: set `X_COOKIES_JSON` with the session cookies to run the feed test.
+- YouTube: on datacenter IPs the player may hit the anti-bot check; the button test is skipped in that case.
 
-## Licença
+## License
 
-Este projeto está licenciado sob a Licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
-## Contribuição
+## Contributing
 
-Para saber como contribuir com o projeto, consulte o arquivo [`CONTRIBUTING.md`](CONTRIBUTING.md).
+To learn how to contribute, check out [CONTRIBUTING.md](CONTRIBUTING.md).

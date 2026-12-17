@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><title>PegaTudo fixture - blob URL</title></head>
+<head><meta charset="utf-8"><title>GrabEverything fixture - blob URL</title></head>
 <body>
   <video id="blob-video" muted playsinline width="160" height="120"></video>
 
   <script>
-    // Gera um vídeo real em memória (canvas -> MediaRecorder) e usa uma blob: URL.
+    // Generates a real video in memory (canvas -> MediaRecorder) and uses a blob: URL.
     window.makeBlobVideo = async () => {
       const canvas = document.createElement('canvas');
       canvas.width = 160;

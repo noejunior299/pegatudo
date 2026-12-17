@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><title>PegaTudo fixture - vídeo HTTP</title></head>
+<head><meta charset="utf-8"><title>GrabEverything fixture - HTTP video</title></head>
 <body>
   <video id="http-video" src="/sample.webm" muted playsinline width="160" height="120"></video>
 
   <script>
-    // Requisição de "vídeo" que o interceptor deveria ver (fetch da própria página).
+    // A "video" request the interceptor is supposed to see (fetch from the page itself).
     window.fetchHttpVideo = () => fetch('/sample.webm');
   </script>
 </body>

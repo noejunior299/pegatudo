@@ -1,44 +1,44 @@
-## Como Contribuir
+## How to Contribute
 
-Adoramos contribuições! Se você tem ideias, correções de bugs ou novas funcionalidades para adicionar, siga os passos abaixo para contribuir com o PegaTudo:
+We love contributions! If you have ideas, bug fixes or new features to add, follow the steps below to contribute to GrabEverything:
 
-1.  **Faça um Fork do Repositório:**
-    Clique no botão "Fork" no canto superior direito da página do GitHub do PegaTudo para criar uma cópia do projeto em sua conta.
+1.  **Fork the repository:**
+    Click the "Fork" button in the top-right corner of the GrabEverything GitHub page to create a copy of the project in your account.
 
-2.  **Clone o Repositório Forkado:**
-    Clone o seu fork para a sua máquina local usando o comando:
+2.  **Clone the forked repository:**
+    Clone your fork to your local machine:
     ```bash
-    git clone https://github.com/noejunior792/pegatudo.git
+    git clone https://github.com/noejunior299/pegatudo.git
     ```
 
-3.  **Crie uma Nova Branch:**
-    Crie uma nova branch para as suas alterações, seguindo a convenção de nomenclatura:
-    *   `feature/nome-da-funcionalidade`: Para novas funcionalidades.
-    *   `fix/nome-do-bug`: Para correção de bugs.
-    *   `docs/atualizacao-documentacao`: Para atualizações na documentação.
-    *   `refactor/nome-da-refatoracao`: Para refatorações de código.
+3.  **Create a new branch:**
+    Create a new branch for your changes, following the naming convention:
+    *   `feature/feature-name`: For new features.
+    *   `fix/bug-name`: For bug fixes.
+    *   `docs/documentation-update`: For documentation updates.
+    *   `refactor/refactor-name`: For code refactors.
     ```bash
-    git checkout -b nome-da-sua-branch
+    git checkout -b your-branch-name
     ```
 
-4.  **Faça Suas Alterações:**
-    Implemente suas mudanças, adicione novas funcionalidades ou corrija bugs. Certifique-se de seguir as convenções de código existentes.
+4.  **Make your changes:**
+    Implement your changes, add new features or fix bugs. Make sure to follow the existing code conventions.
 
-5.  **Teste Suas Alterações:**
-    Antes de enviar, teste suas alterações para garantir que tudo funciona como esperado e que não introduziu novos problemas.
+5.  **Test your changes:**
+    Before submitting, test your changes to make sure everything works as expected and that you did not introduce new problems. Run the e2e suite with `xvfb-run -a npm test` (or `npm test` if you have a display).
 
-6.  **Faça o Commit das Suas Alterações:**
-    Faça o commit das suas alterações com uma mensagem clara e concisa que descreva o que foi feito.
+6.  **Commit your changes:**
+    Commit with a clear, concise message describing what was done.
     ```bash
     git add .
-    git commit -m "feat: Adiciona nova funcionalidade X" # ou "fix: Corrige bug Y"
+    git commit -m "feat: Add new feature X" # or "fix: Fix bug Y"
     ```
 
-7.  **Envie Suas Alterações para o GitHub:**
-    Envie a sua branch para o seu repositório forkado no GitHub:
+7.  **Push your changes to GitHub:**
+    Push your branch to your forked repository:
     ```bash
-    git push origin nome-da-sua-branch
+    git push origin your-branch-name
     ```
 
-8.  **Abra um Pull Request (PR):**
-    Vá para a página do seu repositório forkado no GitHub. Você verá um botão para "Compare & pull request". Clique nele, preencha os detalhes do seu PR (descreva suas alterações, por que elas são necessárias, etc.) e envie. Nossa equipe revisará suas alterações e, se aprovadas, elas serão mescladas ao projeto principal.
+8.  **Open a Pull Request (PR):**
+    Go to your forked repository page on GitHub. You will see a "Compare & pull request" button. Click it, fill in the PR details (describe your changes, why they are needed, etc.) and submit. Our team will review your changes and, if approved, they will be merged into the main project.
