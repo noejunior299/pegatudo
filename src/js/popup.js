@@ -59,14 +59,17 @@ function shortLabel(kind, url) {
   return `${kind}: ${short}`;
 }
 
+const KIND_PRIORITY = { video: 0, audio: 1, image: 2, link: 3, meta: 4, network: 5, media: 6 };
+
 function renderMedia(media) {
-  currentMedia = media;
+  currentMedia = [...media].sort((a, b) => (KIND_PRIORITY[a.kind] ?? 9) - (KIND_PRIORITY[b.kind] ?? 9));
   const list = document.getElementById('mediaList');
   const downloadAll = document.getElementById('downloadAll');
+  document.getElementById('mediaTitle').textContent = currentMedia.length ? `Media (${currentMedia.length})` : 'Media';
   list.textContent = '';
-  downloadAll.disabled = media.length === 0;
+  downloadAll.disabled = currentMedia.length === 0;
 
-  if (!media.length) {
+  if (!currentMedia.length) {
     const empty = document.createElement('li');
     empty.className = 'media-empty';
     empty.textContent = 'No media detected on this page.';
@@ -74,7 +77,7 @@ function renderMedia(media) {
     return;
   }
 
-  for (const item of media) {
+  for (const item of currentMedia) {
     const li = document.createElement('li');
     const label = document.createElement('span');
     label.className = 'media-label';

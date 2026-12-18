@@ -246,6 +246,7 @@ test.describe('popup media list', () => {
     await popup.reload();
 
     await expect(popup.locator('#mediaList li')).toHaveCount(2);
+    await expect(popup.locator('#mediaTitle')).toHaveText('Media (2)');
     await popup.locator('#downloadAll').click();
 
     await expect.poll(

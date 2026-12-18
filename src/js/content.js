@@ -309,12 +309,12 @@ async function handleDownload(url, button) {
 }
 
 // Brief "Failed" state on the button instead of an alert() on the page.
-function showButtonError(button) {
+function showButtonError(button, restoreText = 'Download') {
     if (!button) return;
     button.textContent = 'Failed';
     button.classList.add('failed');
     setTimeout(() => {
-        button.textContent = 'Download';
+        button.textContent = restoreText;
         button.classList.remove('failed');
     }, 3000);
 }
@@ -382,8 +382,14 @@ function addButtons(element) {
         recordButton.onclick = async (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-            startRecording(stream, recordButton);
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+                startRecording(stream, recordButton);
+            } catch (error) {
+                // The user cancelled the picker or the browser refused it.
+                log('getDisplayMedia failed:', error);
+                showButtonError(recordButton, 'Record Screen');
+            }
         };
         toolbar.appendChild(recordButton);
 
