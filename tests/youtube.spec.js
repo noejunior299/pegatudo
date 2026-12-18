@@ -4,6 +4,14 @@ const { test, expect, collectExtensionErrors } = require('./helpers/extension');
 // "Me at the zoo" - the first YouTube video, short and stable.
 const VIDEO_URL = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
 
+// Optional: a logged-in YouTube session (array of cookies in the same shape
+// as context.addCookies) makes the player load on IPs that are otherwise
+// anti-bot walled.
+async function addYouTubeCookies(context) {
+  if (!process.env.YOUTUBE_COOKIES_JSON) return;
+  await context.addCookies(JSON.parse(process.env.YOUTUBE_COOKIES_JSON));
+}
+
 async function dismissConsent(page) {
   for (const name of [/accept all/i, /reject all/i]) {
     const button = page.getByRole('button', { name });
@@ -15,7 +23,8 @@ async function dismissConsent(page) {
 }
 
 test.describe('YouTube', () => {
-  test('injecting the extension does not break the page', async ({ page }) => {
+  test('injecting the extension does not break the page', async ({ context, page }) => {
+    await addYouTubeCookies(context);
     const errors = collectExtensionErrors(page);
     await page.goto(VIDEO_URL, { waitUntil: 'domcontentloaded' });
     await dismissConsent(page);
@@ -32,7 +41,8 @@ test.describe('YouTube', () => {
     await expect(page).toHaveTitle(/YouTube/);
   });
 
-  test('the player video (blob:/MSE) gets the download button', async ({ page }) => {
+  test('the player video (blob:/MSE) gets the download button', async ({ context, page }) => {
+    await addYouTubeCookies(context);
     await page.goto(VIDEO_URL, { waitUntil: 'domcontentloaded' });
     await dismissConsent(page);
 
