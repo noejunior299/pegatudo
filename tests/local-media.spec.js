@@ -91,8 +91,14 @@ test.describe('media detection on the local page', () => {
   test('detects dynamically inserted media', async ({ page }) => {
     await page.goto(DATA_PAGE);
     await page.evaluate(() => window.insertDynamicMedia());
-    // data: image from the page + the dynamically inserted one.
     await expect(page.locator('.grab-everything-container')).toHaveCount(2);
+  });
+
+  test('a mutation storm still adds buttons to every media element', async ({ page }) => {
+    await page.goto(DATA_PAGE);
+    await page.evaluate(() => window.insertManyMedia(50));
+    // 1 static data: image + the 50 inserted ones.
+    await expect(page.locator('.grab-everything-container')).toHaveCount(51);
   });
 
   test('downloading a data: image triggers a download', async ({ page }) => {
