@@ -36,6 +36,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'downloadMedia') {
         handleDownload(message.url);
     }
+    if (message.action === 'captureStateChanged') {
+        setCaptureStateUI(message.active);
+    }
 });
 
 const discoveredMedia = new Set();
@@ -112,6 +115,7 @@ let observer = null;
 function initialize() {
     log('Initializing');
     run();
+    if (document.readyState === 'complete') scanPerformanceEntries();
     if (observer) return;
     // At document_start the <body> may not exist yet (e.g. YouTube).
     const target = document.body || document.documentElement;
@@ -120,6 +124,10 @@ function initialize() {
     // srcObject is a property (no attribute mutation) and JS-assigned src does
     // not always hit the attribute filter: media events cover both.
     ['loadedmetadata', 'play', 'emptied'].forEach((type) => document.addEventListener(type, run, true));
+    // Reflect a capture that is already running for this tab.
+    chrome.runtime.sendMessage({ action: 'getCaptureState' }, (state) => {
+        if (state?.active) setCaptureStateUI(true);
+    });
 }
 
 const placedButtons = new Map(); // media element -> button container
@@ -128,6 +136,7 @@ function removeAllUI() {
     placedButtons.forEach((container) => container.remove());
     placedButtons.clear();
     detectedMedia.clear();
+    captureButtons.clear();
     // Forget processed elements so buttons can be recreated when re-enabled.
     processedElements = new WeakSet();
 }
@@ -404,13 +413,15 @@ function addButtons(element) {
         toolbar.appendChild(captureButton);
 
         const streamButton = document.createElement('button');
-        streamButton.textContent = 'Capture Stream';
         streamButton.className = 'grab-everything-button';
+        streamButton.textContent = streamCapturing ? 'Stop Stream Capture' : 'Capture Stream';
+        if (streamCapturing) streamButton.classList.add('recording');
         streamButton.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
-            toggleStreamCapture(streamButton);
+            toggleStreamCapture();
         };
+        captureButtons.add(streamButton);
         toolbar.appendChild(streamButton);
     }
 
@@ -418,24 +429,35 @@ function addButtons(element) {
 }
 
 let streamCapturing = false;
+const captureButtons = new Set();
+
+// The capture is per tab, so every "Capture Stream" button on the page
+// reflects the same state.
+function setCaptureStateUI(active) {
+    streamCapturing = active;
+    for (const button of captureButtons) {
+        if (!button.isConnected) {
+            captureButtons.delete(button);
+            continue;
+        }
+        button.textContent = active ? 'Stop Stream Capture' : 'Capture Stream';
+        button.classList.toggle('recording', active);
+    }
+}
 
 // Captures the network media segments of the tab through chrome.debugger and
 // reassembles the original file (see background.js).
-function toggleStreamCapture(button) {
+function toggleStreamCapture() {
     if (!streamCapturing) {
         chrome.runtime.sendMessage({ action: 'startMediaCapture' }, (response) => {
             if (response?.success) {
-                streamCapturing = true;
-                button.textContent = 'Stop Stream Capture';
-                button.classList.add('recording');
+                setCaptureStateUI(true);
             } else {
                 log('Capture failed:', response?.error);
             }
         });
     } else {
-        streamCapturing = false;
-        button.textContent = 'Capture Stream';
-        button.classList.remove('recording');
+        setCaptureStateUI(false);
         chrome.runtime.sendMessage({ action: 'stopMediaCapture' });
     }
 }
@@ -453,7 +475,7 @@ function toggleVideoCapture(video, button) {
     }
 
     if (typeof video.captureStream !== 'function') {
-        alert('This video cannot be captured by the browser.');
+        showButtonError(button, 'Record Video');
         return;
     }
 
@@ -462,7 +484,7 @@ function toggleVideoCapture(video, button) {
         stream = video.captureStream();
     } catch (error) {
         log('captureStream failed:', error);
-        alert('This video cannot be captured by the browser.');
+        showButtonError(button, 'Record Video');
         return;
     }
 
@@ -540,7 +562,11 @@ function run() {
             addButtons(el);
             if (url) registerMedia(url, kindOf(el));
         } else if (url && el.tagName === 'IMG' && /^https?:/i.test(url)) {
-            wireHoverOnlyMedia(el);
+            // Tiny images are usually tracking pixels or icons.
+            if (!el.complete || el.naturalWidth >= 32) {
+                registerMedia(url, 'image');
+                wireHoverOnlyMedia(el);
+            }
         }
     });
     scanMetaMedia();

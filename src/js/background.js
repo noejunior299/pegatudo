@@ -16,7 +16,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     }
     if (message.action === "getCaptureState") {
-        sendResponse({ capturing: !!capture, tabId: capture?.tabId ?? null, segments: capture?.segments ?? 0 });
+        sendResponse({
+            capturing: !!capture,
+            tabId: capture?.tabId ?? null,
+            segments: capture?.segments ?? 0,
+            active: !!capture && capture.tabId === sender.tab?.id,
+        });
     }
 });
 
@@ -65,6 +70,10 @@ function updateBadge(tabId, text) {
     chrome.action.setBadgeText({ tabId, text });
 }
 
+function notifyCaptureState(tabId, active) {
+    chrome.tabs.sendMessage(tabId, { action: 'captureStateChanged', active }).catch(() => {});
+}
+
 async function startMediaCapture(tabId) {
     if (capture) return { success: false, error: 'A capture is already running' };
     if (tabId == null) return { success: false, error: 'No tab to capture' };
@@ -84,6 +93,7 @@ async function startMediaCapture(tabId) {
     });
     // Cached responses have no body available for Network.getResponseBody.
     await chrome.debugger.sendCommand({ tabId }, 'Network.setCacheDisabled', { cacheDisabled: true });
+    notifyCaptureState(tabId, true);
     return { success: true };
 }
 
@@ -122,6 +132,7 @@ chrome.debugger.onDetach.addListener((source) => {
     if (capture && source.tabId === capture.tabId) {
         updateBadge(source.tabId, '');
         capture = null;
+        notifyCaptureState(source.tabId, false);
     }
 });
 
@@ -142,6 +153,7 @@ async function stopMediaCapture() {
     const { tabId, requests } = capture;
     capture = null;
     updateBadge(tabId, '');
+    notifyCaptureState(tabId, false);
 
     // Group the response bodies per kind, keeping the arrival order
     // (init segment first, then media segments).
