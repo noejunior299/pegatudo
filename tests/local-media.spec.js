@@ -321,8 +321,13 @@ test.describe('popup media list', () => {
 
     const captureToggle = popup.locator('#captureToggle');
     await expect(captureToggle).toHaveText('Stop Stream Capture');
+    // The capture state is also pushed to the page buttons.
+    const pageCapture = page.locator('.grab-everything-container .grab-everything-button').nth(3);
+    await expect(pageCapture).toHaveText('Stop Stream Capture', { timeout: 15_000 });
+
     await captureToggle.click();
     await expect(captureToggle).toHaveText('Capture Stream');
+    await expect(pageCapture).toHaveText('Capture Stream', { timeout: 15_000 });
   });
 });
 
@@ -359,10 +364,14 @@ test.describe('https media', () => {
     await expect(page.locator('.grab-everything-container[data-media-url$="/sample.png"]')).toHaveCount(1);
   });
 
-  test('https images get a hover-only button', async ({ page }) => {
+  test('https images get a hover-only button', async ({ page, serviceWorker }) => {
     await page.goto(HTTP_PAGE);
     // Only the video has a button by default; images are wired lazily.
     await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    // Https images are also listed in the popup registry.
+    await expect.poll(async () => (await getMediaFromTab(serviceWorker, HTTP_PAGE)).media.map((m) => m.url))
+      .toContain('http://localhost:8907/sample.png');
 
     const container = page.locator('.grab-everything-container[data-media-url$="/sample.png"]');
     await expect(container).toHaveCount(0);
