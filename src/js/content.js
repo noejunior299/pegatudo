@@ -3,6 +3,7 @@ let extensionEnabled = true;
 let mediaRecorder = null;
 let recordedChunks = [];
 let debugMode = false;
+let mediaSettings = { video: true, image: true, svg: true };
 
 function log(...args) {
     if (debugMode) {
@@ -10,13 +11,21 @@ function log(...args) {
     }
 }
 
-chrome.storage.sync.get(['extensionEnabled', 'debugMode'], (result) => {
-    extensionEnabled = result.extensionEnabled !== false;
-    debugMode = result.debugMode === true;
-    if (extensionEnabled) {
-        initialize();
+chrome.storage.sync.get(
+    ['extensionEnabled', 'debugMode', 'showVideoButtons', 'showImageButtons', 'showSvgButtons'],
+    (result) => {
+        extensionEnabled = result.extensionEnabled !== false;
+        debugMode = result.debugMode === true;
+        mediaSettings = {
+            video: result.showVideoButtons !== false,
+            image: result.showImageButtons !== false,
+            svg: result.showSvgButtons !== false,
+        };
+        if (extensionEnabled) {
+            initialize();
+        }
     }
-});
+);
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'toggleExtension') {
@@ -38,6 +47,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (message.action === 'captureStateChanged') {
         setCaptureStateUI(message.active);
+    }
+    if (message.action === 'mediaSettingsChanged') {
+        mediaSettings = message.settings;
+        removeDisabledUI();
+        run();
     }
 });
 
@@ -348,7 +362,11 @@ async function startRecording(stream, button) {
     }
 
     recordedChunks = [];
-    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder = new MediaRecorder(stream, {
+        mimeType: preferredRecordingMime(),
+        videoBitsPerSecond: 8_000_000,
+        audioBitsPerSecond: 128_000,
+    });
 
     mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -478,6 +496,16 @@ function toggleStreamCapture() {
 let captureRecorder = null;
 let captureChunks = [];
 
+// Best codec the browser supports for recording an element stream.
+function preferredRecordingMime() {
+    const candidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+    ];
+    return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+}
+
 // For MSE/streaming players (YouTube, Vimeo, Facebook...) the blob: URL is a
 // MediaSource, not a Blob, so it cannot be fetched. Capturing the playing
 // element's stream and recording it produces a downloadable file instead (#14).
@@ -502,7 +530,11 @@ function toggleVideoCapture(video, button) {
     }
 
     captureChunks = [];
-    captureRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    captureRecorder = new MediaRecorder(stream, {
+        mimeType: preferredRecordingMime(),
+        videoBitsPerSecond: 8_000_000,
+        audioBitsPerSecond: 128_000,
+    });
     captureRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) captureChunks.push(event.data);
     };
@@ -533,6 +565,7 @@ function wireHoverOnlyMedia(el) {
     hoverWired.add(el);
 
     const show = () => {
+        if (!categoryEnabled(mediaCategory(el, mediaUrlOf(el)))) return;
         if (!processedElements.has(el)) {
             const toolbar = createButtonContainer(el, { hoverOnly: true });
             if (!toolbar) return;
@@ -571,6 +604,8 @@ function run() {
 
     document.querySelectorAll('video, img, audio, a').forEach((el) => {
         const url = mediaUrlOf(el);
+        const category = mediaCategory(el, url);
+        if (!categoryEnabled(category)) return;
         if (shouldAddButtons(el, url)) {
             addButtons(el);
             if (url) registerMedia(url, kindOf(el));
@@ -584,6 +619,33 @@ function run() {
     });
     scanMetaMedia();
     schedulePositionUpdate();
+}
+
+// Which media type a button would belong to (the popup toggles each one).
+function mediaCategory(el, url) {
+    if (/^(video|audio)$/i.test(el.tagName)) return 'video';
+    if (el.tagName === 'IMG') {
+        const isSvg = /^data:image\/svg\+xml/.test(url || '') || /\.svg(\?|$)/i.test(url || '');
+        return isSvg ? 'svg' : 'image';
+    }
+    return 'other';
+}
+
+function categoryEnabled(category) {
+    if (category === 'video') return mediaSettings.video;
+    if (category === 'image') return mediaSettings.image;
+    if (category === 'svg') return mediaSettings.svg;
+    return true;
+}
+
+// Removes the toolbars of categories that were just disabled in the popup.
+function removeDisabledUI() {
+    for (const [element, container] of placedButtons) {
+        if (categoryEnabled(mediaCategory(element, mediaUrlOf(element)))) continue;
+        container.remove();
+        placedButtons.delete(element);
+        processedElements.delete(element);
+    }
 }
 
 function filenameForUrl(url) {

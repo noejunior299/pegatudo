@@ -33,6 +33,9 @@ test.describe('extension loaded', () => {
     // Toggles must be reachable by their accessible name.
     await expect(page.getByRole('checkbox', { name: 'Enable extension' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Debug mode' })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Video buttons' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Image buttons' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'SVG buttons' })).toBeChecked();
     await expect(page.getByRole('button', { name: 'Capture Stream' })).toBeVisible();
   });
 });
@@ -430,5 +433,31 @@ test.describe('stream capture', () => {
         (await chrome.downloads.search({})).filter((item) => item.bytesReceived > 0).map((item) => item.mime)),
       { timeout: 30_000 }
     ).toContain('video/webm');
+  });
+});
+
+test.describe('media type settings', () => {
+  test('popup settings control the page buttons', async ({ context, page, extensionId, serviceWorker }) => {
+    await page.goto(HTTP_PAGE);
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await activateTab(serviceWorker, HTTP_PAGE);
+    await popup.reload();
+
+    // Disabling videos removes the video toolbar.
+    await popup.locator('#mediaVideoToggle').evaluate((el) => el.click());
+    await expect(page.locator('.grab-everything-container')).toHaveCount(0);
+
+    // Re-enabling brings it back.
+    await popup.locator('#mediaVideoToggle').evaluate((el) => el.click());
+    await expect(page.locator('.grab-everything-container')).toHaveCount(1);
+
+    // Disabling images blocks the hover button for a plain image.
+    await popup.locator('#mediaImageToggle').evaluate((el) => el.click());
+    await page.locator('#http-img').hover();
+    await page.waitForTimeout(300);
+    await expect(page.locator('.grab-everything-container[data-media-url$="/sample.png"]')).toHaveCount(0);
   });
 });
