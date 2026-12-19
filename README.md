@@ -15,21 +15,53 @@ GrabEverything is a Chrome extension that changes the way you download content f
 *   **Isolated UI:** the interface does not conflict with the page's own styles.
 *   **Debug mode:** enable it to see detailed logs in the console.
 
-## 🛠️ How to Use
+## 🛠️ Installation
 
-1.  **Install the extension:**
-    *   Clone or download this repository.
-    *   Open Google Chrome and go to `chrome://extensions`.
-    *   Enable "Developer mode".
-    *   Click "Load unpacked" and select the project directory.
+GrabEverything is a Manifest V3 extension for Chromium-based browsers. Either clone this repository or build the distributable zip with `npm run package` (`dist/grab-everything-<version>.zip`) and unzip it.
 
-2.  **Downloading media:**
+### Chrome
+
+1.  Open `chrome://extensions`.
+2.  Enable **Developer mode** (top right).
+3.  Click **Load unpacked** and select the project (or unzipped release) directory.
+
+### Microsoft Edge
+
+1.  Open `edge://extensions`.
+2.  Enable **Developer mode** (left sidebar).
+3.  Click **Load unpacked** and select the directory.
+
+### Brave
+
+1.  Open `brave://extensions`.
+2.  Enable **Developer mode** and click **Load unpacked** (same steps as Chrome).
+
+### Opera
+
+1.  Open `opera://extensions`.
+2.  Enable **Developer mode** (top right) and click **Load unpacked**.
+
+### Vivaldi / other Chromium browsers
+
+Use the browser's `*://extensions` page - all of them support **Load unpacked** with Developer mode on.
+
+## 🎬 How to Use
+
+1.  **Downloading media:**
     *   Hover over any video, image or audio element.
-    *   Click the **"Download"** button.
+    *   Click the **Download** button (plain images show it on hover).
 
-3.  **Recording the screen:**
+2.  **Recording the screen:**
     *   Hover over a video.
-    *   Click the **"Record Screen"** button.
+    *   Click the **Record Screen** button.
+
+3.  **Recording or capturing a stream:**
+    *   **Record Video** records the playing element in real time.
+    *   **Capture Stream** reassembles the original media segments (best quality). The popup can start it too, and shows the segment counter.
+
+4.  **The popup:**
+    *   Toggles the extension or debug mode.
+    *   Lists every detected media of the tab, with per-item and **Download All** buttons.
 
 ## 📂 Project Structure
 
