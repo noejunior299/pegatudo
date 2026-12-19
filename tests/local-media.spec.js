@@ -461,3 +461,13 @@ test.describe('media type settings', () => {
     await expect(page.locator('.grab-everything-container[data-media-url$="/sample.png"]')).toHaveCount(0);
   });
 });
+
+test.describe('recording quality', () => {
+  test('the popup stores the chosen bitrate', async ({ page, extensionId, serviceWorker }) => {
+    await page.goto(`chrome-extension://${extensionId}/popup.html`);
+    await expect(page.locator('#recordQuality')).toHaveValue('8000000');
+    await page.selectOption('#recordQuality', '16000000');
+    expect(await serviceWorker.evaluate(() => chrome.storage.sync.get('recordVideoBitrate')))
+      .toEqual({ recordVideoBitrate: 16000000 });
+  });
+});

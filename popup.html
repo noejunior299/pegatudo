@@ -35,7 +35,7 @@
     </section>
 
     <section class="panel">
-      <h2 class="panel-title">Buttons</h2>
+      <h2 class="panel-title">Settings</h2>
       <div class="setting-row">
         <label class="toggle-switch">
           <input type="checkbox" id="mediaVideoToggle" aria-label="Video buttons">
@@ -56,6 +56,15 @@
           <span class="slider"></span>
         </label>
         <span class="row-title">SVG</span>
+      </div>
+      <div class="setting-row setting-row-select">
+        <label class="row-title" for="recordQuality">Record quality</label>
+        <select id="recordQuality" class="select-input">
+          <option value="2500000">Low</option>
+          <option value="5000000">Medium</option>
+          <option value="8000000" selected>High</option>
+          <option value="16000000">Ultra</option>
+        </select>
       </div>
     </section>
 
