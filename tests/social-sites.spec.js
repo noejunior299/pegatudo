@@ -67,3 +67,13 @@ test.describe('Dailymotion', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('SoundCloud', () => {
+  test('injecting the extension does not break the home', async ({ page }) => {
+    const errors = collectExtensionErrors(page);
+    await page.goto('https://soundcloud.com/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page).toHaveTitle(/SoundCloud/i);
+    expect(errors).toEqual([]);
+  });
+});
