@@ -106,3 +106,13 @@ test.describe('Vimeo', () => {
     ).toContain('video/mp4');
   });
 });
+
+test.describe('Internet Archive', () => {
+  test('injecting the extension does not break the item page', async ({ page }) => {
+    const errors = collectExtensionErrors(page);
+    await page.goto('https://archive.org/details/BigBuckBunny_124', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toBeVisible();
+    await expect(page).toHaveTitle(/Internet Archive/i);
+    expect(errors).toEqual([]);
+  });
+});

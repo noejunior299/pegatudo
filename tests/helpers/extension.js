@@ -42,10 +42,15 @@ const test = base.extend({
 });
 
 // Collects console/page errors that came from the extension.
+// `chrome-extension://invalid/` is a sentinel URL that pages request on purpose
+// (feature detection), so it is not an extension error.
 function collectExtensionErrors(page) {
+  const fromExtension = (blob) =>
+    /chrome-extension:\/\//.test(blob) && !blob.includes('chrome-extension://invalid/');
+
   const errors = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && /chrome-extension:\/\//.test(JSON.stringify(msg.location()) + msg.text())) {
+    if (msg.type() === 'error' && fromExtension(JSON.stringify(msg.location()) + msg.text())) {
       errors.push(msg.text());
     }
   });
