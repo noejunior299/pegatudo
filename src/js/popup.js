@@ -172,6 +172,37 @@ function stopCaptureMeta() {
   meta.textContent = '';
 }
 
+// Media type settings -----------------------------------------------------
+
+const MEDIA_SETTINGS = [
+  ['mediaVideoToggle', 'showVideoButtons'],
+  ['mediaImageToggle', 'showImageButtons'],
+  ['mediaSvgToggle', 'showSvgButtons'],
+];
+
+function currentMediaSettings() {
+  return {
+    video: document.getElementById('mediaVideoToggle').checked,
+    image: document.getElementById('mediaImageToggle').checked,
+    svg: document.getElementById('mediaSvgToggle').checked,
+  };
+}
+
+chrome.storage.sync.get(['showVideoButtons', 'showImageButtons', 'showSvgButtons'], (result) => {
+  document.getElementById('mediaVideoToggle').checked = result.showVideoButtons !== false;
+  document.getElementById('mediaImageToggle').checked = result.showImageButtons !== false;
+  document.getElementById('mediaSvgToggle').checked = result.showSvgButtons !== false;
+});
+
+for (const [id, storageKey] of MEDIA_SETTINGS) {
+  document.getElementById(id).addEventListener('change', (event) => {
+    chrome.storage.sync.set({ [storageKey]: event.target.checked });
+    if (activeTabId !== null) {
+      chrome.tabs.sendMessage(activeTabId, { action: 'mediaSettingsChanged', settings: currentMediaSettings() });
+    }
+  });
+}
+
 // Reflects a capture that is already running when the popup opens.
 function syncCaptureState() {
   chrome.runtime.sendMessage({ action: 'getCaptureState' }, (state) => {
