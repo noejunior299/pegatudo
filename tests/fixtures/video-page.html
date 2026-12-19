@@ -16,6 +16,17 @@
       return img;
     };
 
+    // A burst of DOM mutations (throttling must not lose any of them).
+    window.insertManyMedia = (count) => {
+      const slot = document.getElementById('dynamic-slot');
+      for (let i = 0; i < count; i++) {
+        const img = document.createElement('img');
+        img.className = 'many-media';
+        img.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTIwIj48cmVjdCB3aWR0aD0iMTYwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzJkOGMyZCIvPjwvc3ZnPg==';
+        slot.appendChild(img);
+      }
+    };
+
     // An image loaded over the network, with the element inserted only afterwards.
     window.fetchImage = () => fetch('/sample.png');
     window.insertLateImage = () => {

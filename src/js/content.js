@@ -83,13 +83,26 @@ function shouldAddButtons(el, url) {
     return !!normalized && discoveredMedia.has(normalized);
 }
 
+// A full run queries the whole document: coalesce bursts of mutations into
+// a single trailing execution instead of running once per mutation.
+let runScheduled = false;
+
+function scheduleRun() {
+    if (runScheduled) return;
+    runScheduled = true;
+    setTimeout(() => {
+        runScheduled = false;
+        run();
+    }, 150);
+}
+
 window.addEventListener('mediaDiscovered', (event) => {
     log('Discovered media:', event.detail);
     const discovered = normalizeUrl(event.detail.url);
     if (!discovered) return;
     discoveredMedia.add(discovered);
     registerMedia(event.detail.url, 'network');
-    run();
+    scheduleRun();
 });
 
 // CDN media that was loaded before the element existed (common on SPAs).
@@ -119,11 +132,11 @@ function initialize() {
     if (observer) return;
     // At document_start the <body> may not exist yet (e.g. YouTube).
     const target = document.body || document.documentElement;
-    observer = new MutationObserver(run);
+    observer = new MutationObserver(scheduleRun);
     observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
     // srcObject is a property (no attribute mutation) and JS-assigned src does
     // not always hit the attribute filter: media events cover both.
-    ['loadedmetadata', 'play', 'emptied'].forEach((type) => document.addEventListener(type, run, true));
+    ['loadedmetadata', 'play', 'emptied'].forEach((type) => document.addEventListener(type, scheduleRun, true));
     // Reflect a capture that is already running for this tab.
     chrome.runtime.sendMessage({ action: 'getCaptureState' }, (state) => {
         if (state?.active) setCaptureStateUI(true);
