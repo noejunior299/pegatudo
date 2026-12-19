@@ -203,6 +203,15 @@ for (const [id, storageKey] of MEDIA_SETTINGS) {
   });
 }
 
+// Recording quality (bps) for the Record Video button.
+chrome.storage.sync.get('recordVideoBitrate', ({ recordVideoBitrate }) => {
+  if (recordVideoBitrate) document.getElementById('recordQuality').value = String(recordVideoBitrate);
+});
+
+document.getElementById('recordQuality').addEventListener('change', (event) => {
+  chrome.storage.sync.set({ recordVideoBitrate: Number(event.target.value) });
+});
+
 // Reflects a capture that is already running when the popup opens.
 function syncCaptureState() {
   chrome.runtime.sendMessage({ action: 'getCaptureState' }, (state) => {

@@ -362,11 +362,7 @@ async function startRecording(stream, button) {
     }
 
     recordedChunks = [];
-    mediaRecorder = new MediaRecorder(stream, {
-        mimeType: preferredRecordingMime(),
-        videoBitsPerSecond: 8_000_000,
-        audioBitsPerSecond: 128_000,
-    });
+    mediaRecorder = new MediaRecorder(stream, recorderOptions(8_000_000));
 
     mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -529,32 +525,39 @@ function toggleVideoCapture(video, button) {
         return;
     }
 
-    captureChunks = [];
-    captureRecorder = new MediaRecorder(stream, {
-        mimeType: preferredRecordingMime(),
-        videoBitsPerSecond: 8_000_000,
-        audioBitsPerSecond: 128_000,
+    // The bitrate is configurable in the popup; read it fresh at start.
+    chrome.storage.sync.get('recordVideoBitrate', ({ recordVideoBitrate }) => {
+        captureChunks = [];
+        captureRecorder = new MediaRecorder(stream, recorderOptions(recordVideoBitrate));
+        captureRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) captureChunks.push(event.data);
+        };
+        captureRecorder.onstop = () => {
+            const blob = new Blob(captureChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `capture_${Date.now()}.webm`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            button.textContent = 'Record Video';
+            button.classList.remove('recording');
+            captureRecorder = null;
+        };
+
+        captureRecorder.start();
+        button.textContent = 'Stop Capture';
+        button.classList.add('recording');
     });
-    captureRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) captureChunks.push(event.data);
-    };
-    captureRecorder.onstop = () => {
-        const blob = new Blob(captureChunks, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `capture_${Date.now()}.webm`;
-        a.click();
-        URL.revokeObjectURL(url);
+}
 
-        button.textContent = 'Record Video';
-        button.classList.remove('recording');
-        captureRecorder = null;
+function recorderOptions(videoBitsPerSecond) {
+    return {
+        mimeType: preferredRecordingMime(),
+        videoBitsPerSecond: videoBitsPerSecond || 8_000_000,
+        audioBitsPerSecond: 128_000,
     };
-
-    captureRecorder.start();
-    button.textContent = 'Stop Capture';
-    button.classList.add('recording');
 }
 
 const hoverWired = new WeakSet();

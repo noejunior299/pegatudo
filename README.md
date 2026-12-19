@@ -125,6 +125,17 @@ npm test        # on a machine without a display: xvfb-run -a npm test
 - X (x.com) signed in: set `X_COOKIES_JSON` with the session cookies to run the feed test.
 - YouTube: on datacenter IPs the player may hit the anti-bot check; the button test is skipped in that case. Set `YOUTUBE_COOKIES_JSON` with the session cookies to run it anyway.
 
+### Signed-in site tests
+
+Sites like X, YouTube or Facebook need a logged-in session. Export the cookies with a browser extension such as **Cookie-Editor** (Export → JSON) or **Get cookies.txt LOCALLY** / `yt-dlp --cookies-from-browser`, then convert them to the format Playwright expects:
+
+```bash
+node scripts/cookies.js my-cookies.json    # prints the JSON array
+X_COOKIES_JSON="$(node scripts/cookies.js my-cookies.json)" xvfb-run -a npm test
+```
+
+The converter accepts a Cookie-Editor JSON export or a Netscape `cookies.txt` and fills the fields `addCookies` requires (`sameSite`, `path`, ...).
+
 ## License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
